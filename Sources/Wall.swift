@@ -102,6 +102,11 @@ final class GridView: NSView {
     }
     private let emptyLabel = NSTextField(labelWithString: L("No simulators are running"))
 
+    func refreshTexts() {
+        emptyLabel.stringValue = L("No simulators are running")
+        tiles.forEach { $0.toolTip = L("Double-click to open Device Hub") }
+    }
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
@@ -170,10 +175,21 @@ final class Wall {
         view.tiles = []
     }
 
-    func bootedCount() -> Int { CoreSim.bootedDevices().count }
+    func refreshTexts() { view.refreshTexts() }
+
+    func bootedCount() -> Int { visibleDevices().count }
+
+    private func visibleDevices() -> [(SimDevice, AnyObject)] {
+        let all = CoreSim.bootedDevices()
+        guard let pattern = UserDefaults.standard.string(forKey: "excludePattern"), !pattern.isEmpty,
+              let regex = try? NSRegularExpression(pattern: pattern) else { return all }
+        return all.filter { d in
+            regex.firstMatch(in: d.0.name, range: NSRange(d.0.name.startIndex..., in: d.0.name)) == nil
+        }
+    }
 
     private func discover() {
-        let booted = CoreSim.bootedDevices()
+        let booted = visibleDevices()
         let ids = Set(booted.map(\.0.udid))
         feeds = feeds.filter { ids.contains($0.key) }
         for (device, handle) in booted where feeds[device.udid] == nil {

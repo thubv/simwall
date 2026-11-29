@@ -10,21 +10,38 @@ cp Assets/AppIcon.icns $app/Contents/Resources/AppIcon.icns
 swiftc -O -swift-version 5 Sources/*.swift -o $app/Contents/MacOS/SimWall
 codesign -s - --force $app
 
-if [[ "${1:-}" == "--install" ]]; then
-  label=local.simwall
-  plist=~/Library/LaunchAgents/$label.plist
+label=local.simwall
+plist=~/Library/LaunchAgents/$label.plist
+installed=~/Applications/SimWall.app
+
+stop_running() {
   launchctl bootout gui/$UID/$label 2>/dev/null || true
   pkill -x SimWall 2>/dev/null || true
-  cat > $plist <<PLIST
+}
+
+case "${1:-}" in
+  --install)
+    stop_running
+    mkdir -p ~/Applications ~/Library/LaunchAgents
+    rm -rf $installed
+    ditto $app $installed
+    cat > $plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>$label</string>
-<key>ProgramArguments</key><array><string>$PWD/$app/Contents/MacOS/SimWall</string><string>--agent</string></array>
+<key>ProgramArguments</key><array><string>$installed/Contents/MacOS/SimWall</string><string>--agent</string></array>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
 <key>ProcessType</key><string>Interactive</string>
 </dict></plist>
 PLIST
-  launchctl bootstrap gui/$UID $plist
-fi
+    launchctl bootstrap gui/$UID $plist
+    echo "Installed $installed (runs in the menu bar at login)"
+    ;;
+  --uninstall)
+    stop_running
+    rm -rf $installed $plist
+    echo "Uninstalled SimWall"
+    ;;
+esac

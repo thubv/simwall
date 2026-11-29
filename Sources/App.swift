@@ -1,6 +1,34 @@
 import AppKit
 
-func L(_ key: String) -> String { Bundle.main.localizedString(forKey: key, value: key, table: nil) }
+func L(_ key: String) -> String { Localization.bundle.localizedString(forKey: key, value: key, table: nil) }
+
+enum Localization {
+    static let systemDefault = "system"
+    private static let key = "language"
+    private(set) static var bundle = load()
+
+    static var current: String { UserDefaults.standard.string(forKey: key) ?? systemDefault }
+
+    static var available: [String] {
+        Bundle.main.localizations.filter { $0 != "Base" }.sorted { displayName($0).localizedStandardCompare(displayName($1)) == .orderedAscending }
+    }
+
+    static func displayName(_ code: String) -> String {
+        let locale = Locale(identifier: code)
+        return locale.localizedString(forIdentifier: code)?.capitalized(with: locale) ?? code
+    }
+
+    static func set(_ code: String) {
+        UserDefaults.standard.set(code, forKey: key)
+        bundle = load()
+    }
+
+    private static func load() -> Bundle {
+        guard current != systemDefault, let path = Bundle.main.path(forResource: current, ofType: "lproj"),
+              let b = Bundle(path: path) else { return .main }
+        return b
+    }
+}
 
 enum Pref {
     static let fps = "fps"
@@ -207,6 +235,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let autoOpen = item(L("Open Automatically on External Display"), #selector(toggleAutoOpen), key: "")
         autoOpen.state = defaults.bool(forKey: Pref.autoOpen) ? .on : .off
         menu.addItem(autoOpen)
+        let langMenu = NSMenu()
+        let system = item(L("System Default"), #selector(pickLanguage(_:)), key: "")
+        system.representedObject = Localization.systemDefault
+        langMenu.addItem(system)
+        langMenu.addItem(.separator())
+        for code in Localization.available {
+            let i = item(Localization.displayName(code), #selector(pickLanguage(_:)), key: "")
+            i.representedObject = code
+            langMenu.addItem(i)
+        }
+        langMenu.items.forEach { $0.state = ($0.representedObject as? String) == Localization.current ? .on : .off }
+        let langItem = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
+        langItem.submenu = langMenu
+        menu.addItem(langItem)
+
         let login = item(L("Launch at Login"), #selector(toggleLogin), key: "")
         login.state = LoginAgent.isEnabled ? .on : .off
         menu.addItem(login)
@@ -247,6 +290,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let raw = sender.representedObject as? String, let style = DisplayStyle(rawValue: raw) else { return }
         wall.style = style
         defaults.set(raw, forKey: Pref.style)
+    }
+
+    @objc private func pickLanguage(_ sender: NSMenuItem) {
+        guard let code = sender.representedObject as? String else { return }
+        Localization.set(code)
+        wall.refreshTexts()
     }
 
     @objc private func pickFPS(_ sender: NSMenuItem) {

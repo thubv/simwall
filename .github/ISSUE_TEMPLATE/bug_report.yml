@@ -1,0 +1,39 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead? Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Boot two iPhone simulators
+        2. Open SimWall
+        3. ...
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "macOS 27.2"
+    validations:
+      required: true
+  - type: input
+    id: xcode
+    attributes:
+      label: Xcode version
+      description: Output of `xcodebuild -version`
+      placeholder: "Xcode 27.2 (27B52)"
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: SimWall commit
+      description: Output of `git rev-parse --short HEAD`
