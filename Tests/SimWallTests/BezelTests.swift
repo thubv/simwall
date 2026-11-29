@@ -60,10 +60,11 @@ private let validJSON: [String: Any] = [
     }
 }
 
-private let coreSimulatorInstalled = FileManager.default.fileExists(
-    atPath: "/Library/Developer/PrivateFrameworks/CoreSimulator.framework/CoreSimulator")
+private let runsOnDeveloperMac = ProcessInfo.processInfo.environment["CI"] == nil
+    && FileManager.default.fileExists(atPath: "/Library/Developer/PrivateFrameworks/CoreSimulator.framework/CoreSimulator")
 
-@Suite(.enabled(if: coreSimulatorInstalled)) struct CoreSimulatorIntegrationTests {
+@Suite(.enabled(if: runsOnDeveloperMac, "CI runners have no simulator service running"))
+struct CoreSimulatorIntegrationTests {
     @Test func connectsToTheDeviceSet() {
         #expect(CoreSim.deviceSet != nil)
     }

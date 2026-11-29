@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Show toolchain
@@ -15,6 +16,7 @@ jobs:
       - name: Validate localizations
         run: for f in Resources/*.lproj/Localizable.strings; do plutil -lint "$f"; done
       - name: Unit tests
+        timeout-minutes: 10
         run: swift test
       - name: Build app
         run: ./build.sh
