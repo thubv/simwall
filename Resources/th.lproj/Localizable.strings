@@ -17,7 +17,6 @@
 "System Default" = "ค่าเริ่มต้นของระบบ";
 "Right-click for more options" = "คลิกขวาเพื่อดูตัวเลือกเพิ่มเติม";
 "Home" = "หน้าโฮม";
-"Open in Device Hub" = "เปิดใน Device Hub";
 "Layout" = "เค้าโครง";
 "Fit to Window" = "พอดีกับหน้าต่าง";
 "%d Columns" = "%d คอลัมน์";
@@ -25,3 +24,4 @@
 "Medium" = "กลาง";
 "Large" = "ใหญ่";
 "Allow Interaction" = "อนุญาตให้ควบคุม";
+"Couldn’t change Launch at Login" = "ไม่สามารถเปลี่ยนการเปิดเมื่อเข้าสู่ระบบได้";

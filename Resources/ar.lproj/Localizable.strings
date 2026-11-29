@@ -17,7 +17,6 @@
 "System Default" = "لغة النظام";
 "Right-click for more options" = "انقر بزر الماوس الأيمن لمزيد من الخيارات";
 "Home" = "الشاشة الرئيسية";
-"Open in Device Hub" = "فتح في Device Hub";
 "Layout" = "التخطيط";
 "Fit to Window" = "ملاءمة النافذة";
 "%d Columns" = "%d أعمدة";
@@ -25,3 +24,4 @@
 "Medium" = "متوسط";
 "Large" = "كبير";
 "Allow Interaction" = "السماح بالتفاعل";
+"Couldn’t change Launch at Login" = "تعذر تغيير التشغيل عند تسجيل الدخول";

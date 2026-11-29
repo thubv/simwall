@@ -17,7 +17,6 @@
 "System Default" = "Theo hệ thống";
 "Right-click for more options" = "Nhấp chuột phải để xem thêm";
 "Home" = "Màn hình chính";
-"Open in Device Hub" = "Mở trong Device Hub";
 "Layout" = "Bố cục";
 "Fit to Window" = "Vừa cửa sổ";
 "%d Columns" = "%d cột";
@@ -25,3 +24,4 @@
 "Medium" = "Vừa";
 "Large" = "Lớn";
 "Allow Interaction" = "Cho phép thao tác";
+"Couldn’t change Launch at Login" = "Không thay đổi được tùy chọn chạy khi đăng nhập";

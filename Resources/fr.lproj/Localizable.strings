@@ -17,7 +17,6 @@
 "System Default" = "Langue du système";
 "Right-click for more options" = "Clic droit pour plus d’options";
 "Home" = "Écran d’accueil";
-"Open in Device Hub" = "Ouvrir dans Device Hub";
 "Layout" = "Disposition";
 "Fit to Window" = "Ajuster à la fenêtre";
 "%d Columns" = "%d colonnes";
@@ -25,3 +24,4 @@
 "Medium" = "Moyen";
 "Large" = "Grand";
 "Allow Interaction" = "Autoriser l’interaction";
+"Couldn’t change Launch at Login" = "Impossible de modifier le lancement à l’ouverture de session";

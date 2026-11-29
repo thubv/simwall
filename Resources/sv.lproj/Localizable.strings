@@ -17,7 +17,6 @@
 "System Default" = "Systemstandard";
 "Right-click for more options" = "Högerklicka för fler alternativ";
 "Home" = "Hemskärm";
-"Open in Device Hub" = "Öppna i Device Hub";
 "Layout" = "Layout";
 "Fit to Window" = "Anpassa till fönster";
 "%d Columns" = "%d kolumner";
@@ -25,3 +24,4 @@
 "Medium" = "Mellan";
 "Large" = "Stor";
 "Allow Interaction" = "Tillåt interaktion";
+"Couldn’t change Launch at Login" = "Det gick inte att ändra Öppna vid inloggning";

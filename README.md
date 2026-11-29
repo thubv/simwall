@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A live device-farm wall for iOS Simulators on macOS.</b><br>
-  See every booted simulator at once, in one window, at ~1% CPU.
+  See every booted simulator at once, in one window, with almost no CPU.
 </p>
 
 <p align="center">
@@ -29,10 +29,10 @@ Running UI tests or a pool of simulators in parallel means a pile of overlapping
 
 | | |
 |---|---|
-| **Live and lightweight** | Reads each simulator's framebuffer directly and redraws only when the screen changes. No screenshot polling. |
+| **Live and lightweight** | Reads each simulator's framebuffer directly and redraws only when the screen changes. No screenshot polling; we measured 0–2% CPU with four simulators on an M3 Max. |
 | **Zero setup** | Simulators appear and disappear automatically as they boot and shut down. The grid re-flows to make every device as large as possible. |
 | **Hands-on** | Click, drag, and scroll right on a tile to use the simulator. Swipe up from the bottom edge, or right-click → Home, to go home. |
-| **Flexible layouts** | Fit everything to the window, a fixed number of columns (2–8), or fixed tile sizes (small, medium, large) with scrolling. |
+| **Flexible layouts** | Fit everything to the window, a fixed number of columns (2–8), or fixed tile sizes (small, medium, large) with scrolling. iPhones and iPads can share the wall, each keeping its own shape. |
 | **Real device bezels** | Uses Xcode's own device artwork, or switch to a clean screen-only grid. |
 | **External-display aware** | Lives in the menu bar. Opens itself on an external display when you plug one in, hides when you unplug. On the built-in display it only shows when you ask. |
 | **Menu bar controls** | Show/hide, full screen, display style, layout, interaction on/off, target display, frame rate (1–60 fps), language, auto-open, launch at login. |
@@ -64,9 +64,10 @@ To update: `git pull && ./build.sh --install`.
 | Action | How |
 |---|---|
 | Open the wall | Menu bar icon → **Show SimWall**, or open the app from Finder/Spotlight |
-| Tap, drag, scroll | Directly on a tile |
+| Tap, drag | Directly on a tile |
+| Scroll inside a simulator | Scroll on its tile. When the wall itself scrolls (Columns or Size layouts), hold ⌥ Option to scroll the simulator instead |
 | Go home | Swipe up from the bottom edge of a tile, or right-click → **Home** |
-| Open in Device Hub | Right-click a tile → **Open in Device Hub** |
+| Open Device Hub | Right-click a tile → **Open Device Hub** |
 | Change layout | Menu bar → **Layout** → Fit to Window / 2–8 Columns / Small / Medium / Large |
 | View only | Menu bar → uncheck **Allow Interaction** |
 | Hide some simulators | `defaults write local.simwall excludePattern '^ci-pool-'` (regular expression on the device name) |
@@ -97,7 +98,7 @@ Sources/SimWall/
   CoreSim.swift    CoreSimulator display + SimulatorKit touch bridge, bezels
   Geometry.swift   layout, bezel, touch and throttle math (pure, unit-tested)
   Policy.swift     which display to use and when to show/hide (pure, unit-tested)
-Tests/SimWallTests/  74 tests: layout, input mapping, display policy, localization, bezels, CoreSimulator
+Tests/SimWallTests/  117 tests: layout, input mapping, display policy, Objective-C bridge, localization, bezels, CoreSimulator
 Resources/         Localizable.strings for each language
 Assets/            app icon (SVG source, PNG, ICNS)
 build.sh           build, install, uninstall

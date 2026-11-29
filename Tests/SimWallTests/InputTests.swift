@@ -106,3 +106,40 @@ import Testing
         #expect(DeviceFilter.visible(names, name: { $0 }, excluding: "([") == names)
     }
 }
+
+@Suite struct AspectFitTests {
+    @Test func letterboxesTallContentInAWideFrame() {
+        let r = TouchGeometry.aspectFit(CGSize(width: 100, height: 200), in: CGRect(x: 0, y: 0, width: 400, height: 200))
+        #expect(r == CGRect(x: 150, y: 0, width: 100, height: 200))
+    }
+
+    @Test func pillarboxesWideContentInATallFrame() {
+        let r = TouchGeometry.aspectFit(CGSize(width: 200, height: 100), in: CGRect(x: 10, y: 10, width: 100, height: 300))
+        #expect(r == CGRect(x: 10, y: 135, width: 100, height: 50))
+    }
+
+    @Test func returnsFrameForEmptyContent() {
+        let frame = CGRect(x: 1, y: 2, width: 3, height: 4)
+        #expect(TouchGeometry.aspectFit(.zero, in: frame) == frame)
+    }
+
+    @Test func touchesMapToTheVisibleImageNotTheLetterbox() {
+        let visible = TouchGeometry.aspectFit(CGSize(width: 100, height: 200), in: CGRect(x: 0, y: 0, width: 400, height: 200))
+        #expect(TouchGeometry.ratio(of: CGPoint(x: 150, y: 200), in: visible) == CGPoint(x: 0, y: 0))
+        #expect(TouchGeometry.ratio(of: CGPoint(x: 250, y: 0), in: visible) == CGPoint(x: 1, y: 1))
+    }
+}
+
+@Suite struct ScrollRoutingTests {
+    @Test(arguments: [
+        (true, false, false, ScrollTarget.simulator),
+        (true, false, true, .simulator),
+        (true, true, false, .wall),
+        (true, true, true, .simulator),
+        (false, false, false, .wall),
+        (false, true, true, .wall),
+    ])
+    func routesScrolling(interactive: Bool, scrollable: Bool, option: Bool, expected: ScrollTarget) {
+        #expect(ScrollRouting.target(interactive: interactive, wallScrollable: scrollable, optionHeld: option) == expected)
+    }
+}

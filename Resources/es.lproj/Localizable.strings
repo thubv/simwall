@@ -17,7 +17,6 @@
 "System Default" = "Predeterminado del sistema";
 "Right-click for more options" = "Haz clic derecho para ver más opciones";
 "Home" = "Inicio";
-"Open in Device Hub" = "Abrir en Device Hub";
 "Layout" = "Disposición";
 "Fit to Window" = "Ajustar a la ventana";
 "%d Columns" = "%d columnas";
@@ -25,3 +24,4 @@
 "Medium" = "Mediano";
 "Large" = "Grande";
 "Allow Interaction" = "Permitir interacción";
+"Couldn’t change Launch at Login" = "No se pudo cambiar Abrir al iniciar sesión";

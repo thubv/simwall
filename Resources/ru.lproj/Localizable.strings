@@ -17,7 +17,6 @@
 "System Default" = "Как в системе";
 "Right-click for more options" = "Щелкните правой кнопкой для других действий";
 "Home" = "Домой";
-"Open in Device Hub" = "Открыть в Device Hub";
 "Layout" = "Макет";
 "Fit to Window" = "По размеру окна";
 "%d Columns" = "Столбцов: %d";
@@ -25,3 +24,4 @@
 "Medium" = "Средний";
 "Large" = "Большой";
 "Allow Interaction" = "Разрешить управление";
+"Couldn’t change Launch at Login" = "Не удалось изменить запуск при входе";

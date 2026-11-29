@@ -17,7 +17,6 @@
 "System Default" = "跟隨系統";
 "Right-click for more options" = "按右鍵以查看更多選項";
 "Home" = "主畫面";
-"Open in Device Hub" = "在 Device Hub 中打開";
 "Layout" = "佈局";
 "Fit to Window" = "符合視窗";
 "%d Columns" = "%d 欄";
@@ -25,3 +24,4 @@
 "Medium" = "中";
 "Large" = "大";
 "Allow Interaction" = "允許操作";
+"Couldn’t change Launch at Login" = "無法更改登入時啟動";

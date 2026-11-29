@@ -43,3 +43,20 @@ enum DisplayPolicy {
         return .none
     }
 }
+
+struct DisplayTracker {
+    private(set) var hadExternal: Bool
+    private(set) var shownAutomatically = false
+
+    init(hasExternal: Bool) { hadExternal = hasExternal }
+
+    mutating func screensChanged(hasExternal: Bool, autoOpen: Bool, windowVisible: Bool) -> WindowAction {
+        defer { hadExternal = hasExternal }
+        return DisplayPolicy.onScreensChanged(hadExternal: hadExternal, hasExternal: hasExternal, autoOpen: autoOpen,
+                                              windowVisible: windowVisible, shownAutomatically: shownAutomatically)
+    }
+
+    mutating func didShow(automatic: Bool) { shownAutomatically = automatic }
+
+    mutating func didHide() { shownAutomatically = false }
+}

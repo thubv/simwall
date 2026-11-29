@@ -17,7 +17,6 @@
 "System Default" = "Default Sistem";
 "Right-click for more options" = "Klik kanan untuk pilihan lainnya";
 "Home" = "Layar Utama";
-"Open in Device Hub" = "Buka di Device Hub";
 "Layout" = "Tata Letak";
 "Fit to Window" = "Sesuaikan dengan Jendela";
 "%d Columns" = "%d Kolom";
@@ -25,3 +24,4 @@
 "Medium" = "Sedang";
 "Large" = "Besar";
 "Allow Interaction" = "Izinkan Interaksi";
+"Couldn’t change Launch at Login" = "Tidak dapat mengubah Buka saat Masuk";

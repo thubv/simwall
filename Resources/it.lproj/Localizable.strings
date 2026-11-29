@@ -17,7 +17,6 @@
 "System Default" = "Predefinita di sistema";
 "Right-click for more options" = "Clic destro per altre opzioni";
 "Home" = "Home";
-"Open in Device Hub" = "Apri in Device Hub";
 "Layout" = "Layout";
 "Fit to Window" = "Adatta alla finestra";
 "%d Columns" = "%d colonne";
@@ -25,3 +24,4 @@
 "Medium" = "Medio";
 "Large" = "Grande";
 "Allow Interaction" = "Consenti interazione";
+"Couldn’t change Launch at Login" = "Impossibile modificare Apri al login";

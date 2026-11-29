@@ -17,7 +17,6 @@
 "System Default" = "Sistem varsayılanı";
 "Right-click for more options" = "Daha fazla seçenek için sağ tıklayın";
 "Home" = "Ana Ekran";
-"Open in Device Hub" = "Device Hub’da aç";
 "Layout" = "Yerleşim";
 "Fit to Window" = "Pencereye sığdır";
 "%d Columns" = "%d sütun";
@@ -25,3 +24,4 @@
 "Medium" = "Orta";
 "Large" = "Büyük";
 "Allow Interaction" = "Etkileşime izin ver";
+"Couldn’t change Launch at Login" = "Oturum açıldığında başlatma değiştirilemedi";

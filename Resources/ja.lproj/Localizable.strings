@@ -17,7 +17,6 @@
 "System Default" = "システムのデフォルト";
 "Right-click for more options" = "右クリックでその他のオプション";
 "Home" = "ホーム";
-"Open in Device Hub" = "Device Hub で開く";
 "Layout" = "レイアウト";
 "Fit to Window" = "ウインドウに合わせる";
 "%d Columns" = "%d 列";
@@ -25,3 +24,4 @@
 "Medium" = "中";
 "Large" = "大";
 "Allow Interaction" = "操作を許可";
+"Couldn’t change Launch at Login" = "ログイン時の起動を変更できませんでした";

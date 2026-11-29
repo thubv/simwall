@@ -1,48 +1,52 @@
 #!/bin/zsh
 set -euo pipefail
 cd "${0:A:h}"
-app=build/SimWall.app
-mkdir -p $app/Contents/MacOS
-mkdir -p $app/Contents/Resources
-cp Info.plist $app/Contents/Info.plist
-cp -R Resources/ $app/Contents/Resources/
-cp Assets/AppIcon.icns $app/Contents/Resources/AppIcon.icns
-swift build -c release --product SimWall
-cp "$(swift build -c release --show-bin-path)/SimWall" $app/Contents/MacOS/SimWall
-codesign -s - --force $app
 
-label=local.simwall
-plist=~/Library/LaunchAgents/$label.plist
-installed=~/Applications/SimWall.app
+app="build/SimWall.app"
+label="local.simwall"
+installed="$HOME/Applications/SimWall.app"
+
+usage() {
+  echo "usage: ./build.sh [--install | --uninstall]" >&2
+  exit 2
+}
 
 stop_running() {
-  launchctl bootout gui/$UID/$label 2>/dev/null || true
+  launchctl bootout "gui/$UID/$label" 2>/dev/null || true
   pkill -x SimWall 2>/dev/null || true
 }
 
+build() {
+  swift build -c release --product SimWall
+  rm -rf "$app"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  cp Info.plist "$app/Contents/Info.plist"
+  cp -R Resources/ "$app/Contents/Resources/"
+  cp Assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+  cp "$(swift build -c release --show-bin-path)/SimWall" "$app/Contents/MacOS/SimWall"
+  codesign -s - --force "$app"
+}
+
 case "${1:-}" in
+  "")
+    build
+    ;;
   --install)
+    build
     stop_running
-    mkdir -p ~/Applications ~/Library/LaunchAgents
-    rm -rf $installed
-    ditto $app $installed
-    cat > $plist <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>Label</key><string>$label</string>
-<key>ProgramArguments</key><array><string>$installed/Contents/MacOS/SimWall</string><string>--agent</string></array>
-<key>RunAtLoad</key><true/>
-<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
-<key>ProcessType</key><string>Interactive</string>
-</dict></plist>
-PLIST
-    launchctl bootstrap gui/$UID $plist
+    mkdir -p "$HOME/Applications"
+    rm -rf "$installed"
+    ditto "$app" "$installed"
+    plist="$("$installed/Contents/MacOS/SimWall" --write-login-agent)"
+    launchctl bootstrap "gui/$UID" "$plist"
     echo "Installed $installed (runs in the menu bar at login)"
     ;;
   --uninstall)
     stop_running
-    rm -rf $installed $plist
+    rm -rf "$installed" "$HOME/Library/LaunchAgents/$label.plist"
     echo "Uninstalled SimWall"
+    ;;
+  *)
+    usage
     ;;
 esac

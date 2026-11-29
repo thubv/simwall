@@ -98,6 +98,37 @@ import Testing
 }
 
 @Suite struct LoginAgentTests {
+    private func tempPlist() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("simwall-agent-\(UUID().uuidString)/nested/LaunchAgents/local.simwall.plist")
+    }
+
+    @Test func writesIntoMissingFolders() throws {
+        let url = tempPlist()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()) }
+        try LoginAgent.write(executablePath: "/Apps/A & B/SimWall", to: url)
+        let back = try #require(NSDictionary(contentsOf: url) as? [String: Any])
+        #expect(back["ProgramArguments"] as? [String] == ["/Apps/A & B/SimWall", "--agent"])
+        #expect(back["ThrottleInterval"] as? Int == LoginAgent.restartThrottleSeconds)
+    }
+
+    @Test(arguments: [nil, ""] as [String?])
+    func refusesMissingExecutable(path: String?) {
+        #expect(throws: LoginAgent.Failure.self) { try LoginAgent.write(executablePath: path, to: tempPlist()) }
+    }
+
+    @Test func removeIsIdempotent() throws {
+        let url = tempPlist()
+        try LoginAgent.write(executablePath: "/x", to: url)
+        try LoginAgent.remove(at: url)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        try LoginAgent.remove(at: url)
+    }
+
+    @Test func throttlesCrashLoops() {
+        #expect(LoginAgent.plist(executablePath: "/x")["ThrottleInterval"] as? Int ?? 0 >= 10)
+    }
+
     @Test func describesABackgroundMenuBarAgent() throws {
         let plist = LoginAgent.plist(executablePath: "/Apps/SimWall.app/Contents/MacOS/SimWall")
         #expect(plist["Label"] as? String == "local.simwall")
@@ -115,5 +146,40 @@ import Testing
 
     @Test func installsIntoUserLaunchAgents() {
         #expect(LoginAgent.plistURL.path.hasSuffix("Library/LaunchAgents/local.simwall.plist"))
+    }
+}
+
+@Suite struct DisplayTrackerTests {
+    @Test func plugUnplugCycleForAnAutomaticWall() {
+        var t = DisplayTracker(hasExternal: false)
+        #expect(t.screensChanged(hasExternal: true, autoOpen: true, windowVisible: false) == .show(automatic: true))
+        t.didShow(automatic: true)
+        #expect(t.hadExternal)
+        #expect(t.screensChanged(hasExternal: false, autoOpen: true, windowVisible: true) == .hide)
+        t.didHide()
+        #expect(!t.hadExternal)
+        #expect(!t.shownAutomatically)
+    }
+
+    @Test func manualWallFollowsTheDisplaysButStaysManual() {
+        var t = DisplayTracker(hasExternal: false)
+        t.didShow(automatic: false)
+        #expect(t.screensChanged(hasExternal: true, autoOpen: true, windowVisible: true) == .show(automatic: false))
+        t.didShow(automatic: false)
+        #expect(t.screensChanged(hasExternal: false, autoOpen: true, windowVisible: true) == .moveToTarget)
+    }
+
+    @Test func repeatedNotificationsDoNotRetrigger() {
+        var t = DisplayTracker(hasExternal: false)
+        _ = t.screensChanged(hasExternal: true, autoOpen: true, windowVisible: false)
+        t.didShow(automatic: true)
+        #expect(t.screensChanged(hasExternal: true, autoOpen: true, windowVisible: true) == .none)
+        #expect(t.screensChanged(hasExternal: true, autoOpen: true, windowVisible: true) == .none)
+    }
+
+    @Test func startsWithExternalAlreadyConnected() {
+        var t = DisplayTracker(hasExternal: true)
+        #expect(t.screensChanged(hasExternal: true, autoOpen: true, windowVisible: false) == .none)
+        #expect(t.screensChanged(hasExternal: false, autoOpen: true, windowVisible: false) == .none)
     }
 }

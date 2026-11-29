@@ -17,7 +17,6 @@
 "System Default" = "System Default";
 "Right-click for more options" = "Right-click for more options";
 "Home" = "Home";
-"Open in Device Hub" = "Open in Device Hub";
 "Layout" = "Layout";
 "Fit to Window" = "Fit to Window";
 "%d Columns" = "%d Columns";
@@ -25,3 +24,4 @@
 "Medium" = "Medium";
 "Large" = "Large";
 "Allow Interaction" = "Allow Interaction";
+"Couldn’t change Launch at Login" = "Couldn’t change Launch at Login";

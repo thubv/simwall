@@ -17,7 +17,6 @@
 "System Default" = "Systemstandard";
 "Right-click for more options" = "Rechtsklick für weitere Optionen";
 "Home" = "Home-Bildschirm";
-"Open in Device Hub" = "In Device Hub öffnen";
 "Layout" = "Layout";
 "Fit to Window" = "An Fenster anpassen";
 "%d Columns" = "%d Spalten";
@@ -25,3 +24,4 @@
 "Medium" = "Mittel";
 "Large" = "Groß";
 "Allow Interaction" = "Interaktion erlauben";
+"Couldn’t change Launch at Login" = "„Bei Anmeldung starten“ konnte nicht geändert werden";

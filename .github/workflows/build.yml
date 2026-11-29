@@ -20,6 +20,8 @@ jobs:
         run: swift test
       - name: Build app
         run: ./build.sh
+      - name: Reject unknown build options
+        run: "! ./build.sh --bogus"
       - name: Verify bundle
         run: |
           codesign --verify --verbose build/SimWall.app

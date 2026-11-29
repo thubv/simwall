@@ -34,7 +34,6 @@ enum Pref {
     static let fps = "fps"
     static let autoOpen = "autoOpenOnExternal"
     static let screen = "preferredScreen"
-    static let autoScreen = ScreenChooser.automatic
     static let style = "displayStyle"
     static let layout = "layoutMode"
     static let interactive = "interactive"
@@ -42,12 +41,14 @@ enum Pref {
 
 enum LoginAgent {
     static let label = "local.simwall"
+    static let agentArgument = "--agent"
+    static let writeArgument = "--write-login-agent"
+    static let restartThrottleSeconds = 30
+
     static var plistURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")
     }
     static var isEnabled: Bool { FileManager.default.fileExists(atPath: plistURL.path) }
-
-    static let agentArgument = "--agent"
 
     static func plist(executablePath: String) -> [String: Any] {
         [
@@ -56,14 +57,29 @@ enum LoginAgent {
             "RunAtLoad": true,
             "KeepAlive": ["SuccessfulExit": false],
             "ProcessType": "Interactive",
+            "ThrottleInterval": restartThrottleSeconds,
         ]
     }
 
-    static func setEnabled(_ on: Bool) {
-        guard on else { try? FileManager.default.removeItem(at: plistURL); return }
-        let data = try? PropertyListSerialization.data(
-            fromPropertyList: plist(executablePath: Bundle.main.executablePath ?? ""), format: .xml, options: 0)
-        try? data?.write(to: plistURL)
+    enum Failure: Error {
+        case noExecutable
+    }
+
+    static func write(executablePath: String?, to url: URL = plistURL) throws {
+        guard let executablePath, !executablePath.isEmpty else { throw Failure.noExecutable }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try PropertyListSerialization.data(fromPropertyList: plist(executablePath: executablePath),
+                                                      format: .xml, options: 0)
+        try data.write(to: url, options: .atomic)
+    }
+
+    static func remove(at url: URL = plistURL) throws {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+    }
+
+    static func setEnabled(_ on: Bool) throws {
+        if on { try write(executablePath: Bundle.main.executablePath) } else { try remove() }
     }
 }
 
@@ -78,8 +94,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let wall = Wall()
     private var window: NSWindow!
     private var statusItem: NSStatusItem!
-    private var shownAutomatically = false
-    private var hadExternal = false
+    private var tracker = DisplayTracker(hasExternal: false)
+    private var afterFullScreenExit: [() -> Void] = []
     private var countTimer: Timer?
     private let defaults = UserDefaults.standard
 
@@ -91,14 +107,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NSScreen.screens.first { $0.info.id == info.id }
     }
 
-    private var targetScreen: NSScreen {
-        let pref = defaults.string(forKey: Pref.screen) ?? Pref.autoScreen
+    private var targetScreen: NSScreen? {
+        let pref = defaults.string(forKey: Pref.screen) ?? ScreenChooser.automatic
         let chosen = ScreenChooser.target(preference: pref, screens: NSScreen.screens.map(\.info), main: NSScreen.main?.info)
-        return chosen.flatMap(screen(for:)) ?? NSScreen.main ?? NSScreen.screens[0]
+        return chosen.flatMap(screen(for:)) ?? NSScreen.main ?? NSScreen.screens.first
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        defaults.register(defaults: [Pref.fps: 30.0, Pref.autoOpen: true, Pref.screen: Pref.autoScreen,
+        defaults.register(defaults: [Pref.fps: 30.0, Pref.autoOpen: true, Pref.screen: ScreenChooser.automatic,
                                       Pref.style: DisplayStyle.bezel.rawValue,
                                       Pref.layout: LayoutMode.fit.storage,
                                       Pref.interactive: true])
@@ -124,13 +140,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.delegate = self
         statusItem.menu = menu
 
-        hadExternal = external != nil
+        tracker = DisplayTracker(hasExternal: external != nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         let action = DisplayPolicy.onLaunch(byAgent: CommandLine.arguments.contains(LoginAgent.agentArgument),
-                                            hasExternal: hadExternal, autoOpen: defaults.bool(forKey: Pref.autoOpen))
-        if action == .none { startCountPolling() } else { perform(action) }
+                                            hasExternal: tracker.hadExternal, autoOpen: defaults.bool(forKey: Pref.autoOpen))
+        if action == .none { startCountPolling() } else { apply(action) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -141,41 +157,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     @objc private func screensChanged() {
-        let hasExternal = external != nil
-        defer { hadExternal = hasExternal }
-        perform(DisplayPolicy.onScreensChanged(hadExternal: hadExternal, hasExternal: hasExternal,
-                                               autoOpen: defaults.bool(forKey: Pref.autoOpen),
-                                               windowVisible: window.isVisible, shownAutomatically: shownAutomatically))
+        apply(tracker.screensChanged(hasExternal: external != nil, autoOpen: defaults.bool(forKey: Pref.autoOpen),
+                                     windowVisible: window.isVisible))
     }
 
-    private func perform(_ action: WindowAction) {
+    private func apply(_ action: WindowAction) {
         switch action {
         case .none: break
         case .show(let automatic): show(automatic: automatic)
         case .hide: hide()
-        case .moveToTarget: place(on: targetScreen)
+        case .moveToTarget: leavingFullScreen { [weak self] in self?.place(on: self?.targetScreen) }
         }
     }
 
+    private func leavingFullScreen(then action: @escaping () -> Void) {
+        guard window.styleMask.contains(.fullScreen) else { return action() }
+        afterFullScreenExit.append(action)
+        if afterFullScreenExit.count == 1 { window.toggleFullScreen(nil) }
+    }
+
+    private func runAfterFullScreenExit() {
+        let actions = afterFullScreenExit
+        afterFullScreenExit = []
+        actions.forEach { $0() }
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) { runAfterFullScreenExit() }
+    func windowDidFailToExitFullScreen(_ window: NSWindow) { runAfterFullScreenExit() }
+
     private func show(automatic: Bool) {
-        shownAutomatically = automatic
+        tracker.didShow(automatic: automatic)
         countTimer?.invalidate()
         countTimer = nil
-        if window.styleMask.contains(.fullScreen), window.screen != targetScreen { window.toggleFullScreen(nil) }
-        if !window.styleMask.contains(.fullScreen) { place(on: targetScreen) }
-        wall.start()
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        let present = { [weak self] in
+            guard let self else { return }
+            self.wall.start()
+            self.window.makeKeyAndOrderFront(nil)
+            NSApp.activate()
+        }
+        if window.styleMask.contains(.fullScreen) {
+            if window.screen == targetScreen { return present() }
+            leavingFullScreen { [weak self] in
+                self?.place(on: self?.targetScreen)
+                present()
+            }
+        } else {
+            place(on: targetScreen)
+            present()
+        }
     }
 
     private func hide() {
-        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
-        window.orderOut(nil)
-        wall.stop()
-        startCountPolling()
+        tracker.didHide()
+        leavingFullScreen { [weak self] in
+            guard let self else { return }
+            self.window.orderOut(nil)
+            self.wall.stop()
+            self.startCountPolling()
+        }
     }
 
-    private func place(on screen: NSScreen) {
+    private func place(on screen: NSScreen?) {
+        guard let screen else { return }
         window.setFrame(screen.visibleFrame, display: true)
     }
 
@@ -198,7 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func windowDidChangeOcclusionState(_ notification: Notification) {
         guard window.isVisible else { return }
-        if window.occlusionState.contains(.visible) { wall.start() } else { wall.stop() }
+        wall.setPaused(!window.occlusionState.contains(.visible))
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -242,10 +285,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(interact)
 
         let screenMenu = NSMenu()
-        let pref = defaults.string(forKey: Pref.screen) ?? Pref.autoScreen
+        let pref = defaults.string(forKey: Pref.screen) ?? ScreenChooser.automatic
         let auto = item(L("Automatic (Prefer External Display)"), #selector(pickScreen(_:)), key: "")
-        auto.representedObject = Pref.autoScreen
-        auto.state = pref == Pref.autoScreen ? .on : .off
+        auto.representedObject = ScreenChooser.automatic
+        auto.state = pref == ScreenChooser.automatic ? .on : .off
         screenMenu.addItem(auto)
         screenMenu.addItem(.separator())
         for s in NSScreen.screens {
@@ -305,6 +348,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func toggleWall() { window.isVisible ? hide() : show(automatic: false) }
 
     @objc private func toggleFullScreen() {
+        guard afterFullScreenExit.isEmpty else { return }
         if !window.styleMask.contains(.fullScreen) { place(on: targetScreen) }
         window.toggleFullScreen(nil)
     }
@@ -312,15 +356,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func pickScreen(_ sender: NSMenuItem) {
         defaults.set(sender.representedObject as? String, forKey: Pref.screen)
         guard window.isVisible else { return }
-        if window.styleMask.contains(.fullScreen) {
-            window.toggleFullScreen(nil)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-                guard let self else { return }
-                self.place(on: self.targetScreen)
-                self.window.toggleFullScreen(nil)
-            }
-        } else {
-            place(on: targetScreen)
+        guard window.styleMask.contains(.fullScreen) else { return place(on: targetScreen) }
+        leavingFullScreen { [weak self] in
+            guard let self else { return }
+            self.place(on: self.targetScreen)
+            self.window.toggleFullScreen(nil)
         }
     }
 
@@ -354,14 +394,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     @objc private func toggleAutoOpen() { defaults.set(!defaults.bool(forKey: Pref.autoOpen), forKey: Pref.autoOpen) }
-    @objc private func toggleLogin() { LoginAgent.setEnabled(!LoginAgent.isEnabled) }
-    @objc private func openDeviceHub() { NSWorkspace.shared.openApplication(at: deviceHubURL, configuration: .init()) }
+    @objc private func toggleLogin() {
+        do {
+            try LoginAgent.setEnabled(!LoginAgent.isEnabled)
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = L("Couldn’t change Launch at Login")
+            alert.runModal()
+        }
+    }
+
+    @objc private func openDeviceHub() { DeviceHub.open() }
     @objc private func quit() { NSApp.terminate(nil) }
 }
 
 @main
 struct SimWallMain {
     @MainActor static func main() {
+        if CommandLine.arguments.contains(LoginAgent.writeArgument) {
+            do {
+                try LoginAgent.write(executablePath: Bundle.main.executablePath)
+                print(LoginAgent.plistURL.path)
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data("SimWall: \(error)\n".utf8))
+                exit(1)
+            }
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

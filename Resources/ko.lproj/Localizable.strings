@@ -17,7 +17,6 @@
 "System Default" = "시스템 기본값";
 "Right-click for more options" = "더 많은 옵션을 보려면 오른쪽 클릭";
 "Home" = "홈";
-"Open in Device Hub" = "Device Hub에서 열기";
 "Layout" = "레이아웃";
 "Fit to Window" = "윈도우에 맞추기";
 "%d Columns" = "%d열";
@@ -25,3 +24,4 @@
 "Medium" = "중간";
 "Large" = "크게";
 "Allow Interaction" = "조작 허용";
+"Couldn’t change Launch at Login" = "로그인 시 실행을 변경할 수 없습니다";

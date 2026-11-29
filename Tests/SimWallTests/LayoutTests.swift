@@ -161,3 +161,45 @@ private let phoneAspect: CGFloat = 436.0 / 908.0
         #expect(g.cornerRadius == 0)
     }
 }
+
+@Suite struct MixedDeviceLayoutTests {
+    private let phone: CGFloat = 1206.0 / 2622.0
+    private let tablet: CGFloat = 2064.0 / 2752.0
+    private let bodyExtra = GridLayout.labelHeight + GridLayout.labelSpacing
+
+    @Test(arguments: [LayoutMode.fit, .columns(2), .columns(3), .size(.medium)])
+    func everyTileKeepsItsOwnAspect(mode: LayoutMode) {
+        let aspects = [phone, tablet, phone, tablet, phone]
+        let r = GridLayout.compute(aspects: aspects, viewport: CGSize(width: 1800, height: 1000), mode: mode)
+        #expect(r.frames.count == aspects.count)
+        for (frame, aspect) in zip(r.frames, aspects) {
+            #expect(abs(frame.width / (frame.height - bodyExtra) - aspect) < 0.01)
+        }
+        for (i, a) in r.frames.enumerated() {
+            for b in r.frames[(i + 1)...] { #expect(!a.intersects(b)) }
+        }
+    }
+
+    @Test func fitKeepsMixedTilesOnScreen() {
+        let viewport = CGSize(width: 1400, height: 800)
+        let r = GridLayout.compute(aspects: [phone, tablet, tablet], viewport: viewport, mode: .fit)
+        for f in r.frames { #expect(CGRect(origin: .zero, size: viewport).contains(f)) }
+    }
+
+    @Test func narrowTilesAreCenteredInTheirCell() {
+        let r = GridLayout.compute(aspects: [tablet, phone], viewport: CGSize(width: 900, height: 600), mode: .columns(1))
+        #expect(r.frames[1].width < r.frames[0].width)
+        #expect(abs(r.frames[0].midX - r.frames[1].midX) <= 1)
+    }
+
+    @Test func uniformAspectsMatchTheSingleAspectOverload() {
+        let a = GridLayout.compute(aspects: [phone, phone, phone], viewport: CGSize(width: 1200, height: 700), mode: .fit)
+        let b = GridLayout.compute(count: 3, aspect: phone, viewport: CGSize(width: 1200, height: 700), mode: .fit)
+        #expect(a == b)
+    }
+
+    @Test func ignoresInvalidAspects() {
+        let r = GridLayout.compute(aspects: [0, -1], viewport: CGSize(width: 800, height: 600), mode: .fit)
+        #expect(r.frames.isEmpty)
+    }
+}

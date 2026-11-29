@@ -17,7 +17,6 @@
 "System Default" = "Domyślny systemowy";
 "Right-click for more options" = "Kliknij prawym przyciskiem, aby zobaczyć więcej opcji";
 "Home" = "Ekran początkowy";
-"Open in Device Hub" = "Otwórz w Device Hub";
 "Layout" = "Układ";
 "Fit to Window" = "Dopasuj do okna";
 "%d Columns" = "Kolumny: %d";
@@ -25,3 +24,4 @@
 "Medium" = "Średni";
 "Large" = "Duży";
 "Allow Interaction" = "Zezwalaj na interakcję";
+"Couldn’t change Launch at Login" = "Nie można zmienić uruchamiania po zalogowaniu";

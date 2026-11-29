@@ -48,6 +48,25 @@ private let validJSON: [String: Any] = [
         #expect(Bezel.load(chromeID: "noPDF", root: root) == nil)
     }
 
+    @Test func remembersMissingChromeInsteadOfRereadingDisk() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("simwall-miss-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(Bezel.load(chromeID: "late", root: root) == nil)
+        let res = root.appendingPathComponent("late.devicechrome/Contents/Resources")
+        try FileManager.default.createDirectory(at: res, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: validJSON).write(to: res.appendingPathComponent("chrome.json"))
+        #expect(Bezel.load(chromeID: "late", root: root) == nil)
+    }
+
+    @Test func isSafeToLoadConcurrently() async throws {
+        let root = try makeChrome(named: "concurrent", json: validJSON)
+        defer { try? FileManager.default.removeItem(at: root) }
+        await withTaskGroup(of: Bool.self) { group in
+            for _ in 0..<64 { group.addTask { Bezel.load(chromeID: "concurrent", root: root) != nil } }
+            for await loaded in group { #expect(loaded) }
+        }
+    }
+
     @Test func failsForUnknownChrome() {
         #expect(Bezel.load(chromeID: "does-not-exist", root: FileManager.default.temporaryDirectory) == nil)
     }

@@ -2,8 +2,9 @@ import AppKit
 import IOSurface
 
 private let labelHeight = GridLayout.labelHeight
+private let labelSpacing = GridLayout.labelSpacing
 
-enum DisplayStyle: String, CaseIterable {
+enum DisplayStyle: String {
     case bezel, screenOnly
 }
 
@@ -12,16 +13,16 @@ final class TileView: NSView {
     private let bezelLayer = CALayer()
     private let screen = CALayer()
     private let label: NSTextField
-    private var surfaceSize = CGSize(width: 1206, height: 2622)
+    private(set) var surfaceSize = CGSize(width: 1206, height: 2622)
     private var renderedBezelSize: CGSize = .zero
     private var touchEdge: TouchEdge = .none
     private var touching = false
+    private var lastTouch: CGPoint?
     private var scrollAnchor: CGPoint?
     private var scrollEndWork: DispatchWorkItem?
     var style: DisplayStyle = .bezel { didSet { renderedBezelSize = .zero; needsLayout = true } }
-    var interactive = true
+    var interactive = true { didSet { if !interactive { endInteractions() } } }
     var hid: HIDClient?
-    var onOpenDeviceHub: (() -> Void)?
 
     private var bezel: Bezel? { style == .bezel ? device.chromeID.flatMap(Bezel.load) : nil }
 
@@ -57,7 +58,12 @@ final class TileView: NSView {
     func show(_ surface: IOSurface?) {
         if let surface {
             let size = CGSize(width: surface.width, height: surface.height)
-            if size != surfaceSize { surfaceSize = size; superview?.needsLayout = true }
+            if size != surfaceSize {
+                surfaceSize = size
+                renderedBezelSize = .zero
+                needsLayout = true
+                superview?.needsLayout = true
+            }
         }
         screen.contents = nil
         screen.contents = surface
@@ -66,7 +72,8 @@ final class TileView: NSView {
     override func layout() {
         super.layout()
         label.frame = NSRect(x: 0, y: 0, width: bounds.width, height: labelHeight)
-        let body = NSRect(x: 0, y: labelHeight + 4, width: bounds.width, height: max(0, bounds.height - labelHeight - 4))
+        let body = NSRect(x: 0, y: labelHeight + labelSpacing, width: bounds.width,
+                          height: max(0, bounds.height - labelHeight - labelSpacing))
         let scale = window?.backingScaleFactor ?? 2
         screen.contentsScale = scale
         guard let bezel else {
@@ -79,7 +86,6 @@ final class TileView: NSView {
         }
         bezelLayer.isHidden = false
         bezelLayer.frame = body
-        let k = body.width / bezel.image.size.width
         let geometry = BezelGeometry.screen(in: body, bezelSize: bezel.image.size,
                                             outerCornerRadius: bezel.outerCornerRadius, surfacePixels: surfaceSize)
         screen.frame = geometry.frame
@@ -88,41 +94,56 @@ final class TileView: NSView {
         if renderedBezelSize != body.size {
             renderedBezelSize = body.size
             bezelLayer.contentsScale = scale
-            bezelLayer.contents = bezel.image.layerContents(forContentsScale: scale * max(1, k))
+            bezelLayer.contents = bezel.image.layerContents(forContentsScale: scale * max(1, body.width / bezel.image.size.width))
             bezelLayer.contentsGravity = .resize
         }
     }
 
-    private func screenRatio(_ event: NSEvent) -> CGPoint? {
-        TouchGeometry.ratio(of: convert(event.locationInWindow, from: nil), in: screen.frame)
-    }
+    private var visibleScreen: CGRect { TouchGeometry.aspectFit(surfaceSize, in: screen.frame) }
 
-    private func isOnScreen(_ event: NSEvent) -> Bool {
-        screen.frame.contains(convert(event.locationInWindow, from: nil))
+    private func location(_ event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
+
+    private func screenRatio(_ event: NSEvent) -> CGPoint? {
+        TouchGeometry.ratio(of: location(event), in: visibleScreen)
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        guard interactive, let hid, isOnScreen(event), let r = screenRatio(event) else { return }
+        guard interactive, let hid, visibleScreen.contains(location(event)), let r = screenRatio(event) else { return }
         touchEdge = TouchGeometry.edge(for: r)
         touching = true
+        lastTouch = r
         hid.touch(at: r, phase: .began, edge: touchEdge)
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard touching, let hid, let r = screenRatio(event) else { return }
+        lastTouch = r
         hid.touch(at: r, phase: .moved, edge: touchEdge)
     }
 
     override func mouseUp(with event: NSEvent) {
-        guard touching, let hid, let r = screenRatio(event) else { return }
+        guard touching, let r = screenRatio(event) else { return }
+        finishTouch(at: r)
+    }
+
+    private func finishTouch(at r: CGPoint) {
         touching = false
-        hid.touch(at: r, phase: .ended, edge: touchEdge)
+        lastTouch = nil
+        hid?.touch(at: r, phase: .ended, edge: touchEdge)
+    }
+
+    private var wallScrollable: Bool {
+        guard let scroll = enclosingScrollView, let doc = scroll.documentView else { return false }
+        return doc.frame.height > scroll.contentView.bounds.height + 1
     }
 
     override func scrollWheel(with event: NSEvent) {
-        guard interactive, let hid, isOnScreen(event), screen.frame.height > 0 else {
+        let target = ScrollRouting.target(interactive: interactive && hid != nil, wallScrollable: wallScrollable,
+                                          optionHeld: event.modifierFlags.contains(.option))
+        guard target == .simulator, let hid, visibleScreen.contains(location(event)) else {
+            endScroll()
             super.scrollWheel(with: event)
             return
         }
@@ -132,17 +153,31 @@ final class TileView: NSView {
             hid.touch(at: start, phase: .began)
         }
         let next = TouchGeometry.scrolled(start, deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY,
-                                          screen: screen.frame.size, precise: event.hasPreciseScrollingDeltas)
+                                          screen: visibleScreen.size, precise: event.hasPreciseScrollingDeltas)
         scrollAnchor = next
         hid.touch(at: next, phase: .moved)
         scrollEndWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, let anchor = self.scrollAnchor else { return }
-            self.scrollAnchor = nil
-            self.hid?.touch(at: anchor, phase: .ended)
-        }
+        let work = DispatchWorkItem { [weak self] in self?.endScroll() }
         scrollEndWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+    }
+
+    private func endScroll() {
+        scrollEndWork?.cancel()
+        scrollEndWork = nil
+        guard let anchor = scrollAnchor else { return }
+        scrollAnchor = nil
+        hid?.touch(at: anchor, phase: .ended)
+    }
+
+    func endInteractions() {
+        endScroll()
+        if touching, let last = lastTouch { finishTouch(at: last) }
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { endInteractions() }
+        super.viewWillMove(toWindow: newWindow)
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
@@ -152,14 +187,14 @@ final class TileView: NSView {
         home.isEnabled = hid != nil
         menu.addItem(home)
         menu.addItem(.separator())
-        let hub = NSMenuItem(title: L("Open in Device Hub"), action: #selector(openHub), keyEquivalent: "")
+        let hub = NSMenuItem(title: L("Open Device Hub"), action: #selector(openHub), keyEquivalent: "")
         hub.target = self
         menu.addItem(hub)
         return menu
     }
 
     @objc private func goHome() { hid?.swipeHome() }
-    @objc private func openHub() { onOpenDeviceHub?() }
+    @objc private func openHub() { DeviceHub.open() }
 }
 
 final class GridView: NSView {
@@ -196,13 +231,9 @@ final class GridView: NSView {
         super.layout()
         let area = viewport
         emptyLabel.frame = NSRect(x: 0, y: area.height / 2 - 10, width: area.width, height: 20)
-        let result = GridLayout.compute(count: tiles.count, aspect: tiles.first?.aspect ?? 0, viewport: area, mode: mode)
-        resize(to: result.contentSize)
+        let result = GridLayout.compute(aspects: tiles.map(\.aspect), viewport: area, mode: mode)
+        if frame.size != result.contentSize { setFrameSize(result.contentSize) }
         zip(tiles, result.frames).forEach { $0.frame = $1 }
-    }
-
-    private func resize(to size: CGSize) {
-        if frame.size != size { setFrameSize(size) }
     }
 }
 
@@ -214,15 +245,20 @@ final class WallScrollView: NSScrollView {
         documentView = grid
         hasVerticalScroller = true
         autohidesScrollers = true
+        scrollerStyle = .overlay
         drawsBackground = true
         backgroundColor = .windowBackgroundColor
-        contentView.postsBoundsChangedNotifications = true
         contentView.postsFrameChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(viewportChanged),
                                                name: NSView.frameDidChangeNotification, object: contentView)
     }
 
     required init?(coder: NSCoder) { nil }
+
+    override var scrollerStyle: NSScroller.Style {
+        get { .overlay }
+        set { super.scrollerStyle = .overlay }
+    }
 
     @objc private func viewportChanged() { grid.needsLayout = true }
 }
@@ -238,12 +274,12 @@ final class Wall {
         didSet { feeds.values.forEach { $0.tile.style = style }; view.needsLayout = true }
     }
     var onCountChange: ((Int) -> Void)?
+    private(set) var isPaused = false
     private var feeds: [String: Feed] = [:]
     private var discoverTimer: Timer?
 
-    var isRunning: Bool { discoverTimer != nil }
-
     func start() {
+        isPaused = false
         guard discoverTimer == nil else { return }
         discover()
         discoverTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -254,8 +290,19 @@ final class Wall {
     func stop() {
         discoverTimer?.invalidate()
         discoverTimer = nil
+        feeds.values.forEach { $0.tile.endInteractions() }
         feeds.removeAll()
         view.tiles = []
+    }
+
+    func setPaused(_ paused: Bool) {
+        guard paused != isPaused else { return }
+        isPaused = paused
+        if paused {
+            feeds.values.forEach { $0.tile.endInteractions() }
+        } else {
+            feeds.values.forEach { $0.renderNow() }
+        }
     }
 
     func refreshTexts() { view.refreshTexts() }
@@ -275,7 +322,6 @@ final class Wall {
             let tile = TileView(device: device)
             tile.style = style
             tile.interactive = interactive
-            tile.onOpenDeviceHub = { NSWorkspace.shared.openApplication(at: deviceHubURL, configuration: .init()) }
             feeds[device.udid] = Feed(tile: tile, handle: handle, wall: self)
         }
         let ordered = booted.compactMap { feeds[$0.0.udid]?.tile }
@@ -284,15 +330,15 @@ final class Wall {
     }
 }
 
-let deviceHubURL = URL(fileURLWithPath: "/Applications/Xcode.app/Contents/Applications/DeviceHub.app")
-
 @MainActor
 private final class Feed {
     let tile: TileView
     private weak var wall: Wall?
     private var stream: DisplayStream?
+    private var surface: IOSurface?
     private var lastRender: CFTimeInterval = 0
     private var scheduled = false
+    private var retry: DispatchWorkItem?
     private let handle: AnyObject
 
     init(tile: TileView, handle: AnyObject, wall: Wall) {
@@ -303,16 +349,28 @@ private final class Feed {
         attach()
     }
 
+    deinit { retry?.cancel() }
+
     private func attach() {
-        stream = DisplayStream(device: handle) { [weak self] in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.requestRender() } }
-        }
+        stream = DisplayStream(
+            device: handle,
+            onDamage: { [weak self] in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.requestRender() } }
+            },
+            onSurfacesChanged: { [weak self] in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.reloadSurface() } }
+            })
         if stream == nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-                MainActor.assumeIsolated { self?.attach() }
-            }
+            let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.attach() } }
+            retry = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
         }
-        render()
+        reloadSurface()
+    }
+
+    private func reloadSurface() {
+        surface = stream?.currentSurface()
+        renderNow()
     }
 
     private func requestRender() {
@@ -322,13 +380,14 @@ private final class Feed {
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
             MainActor.assumeIsolated {
                 self?.scheduled = false
-                self?.render()
+                self?.renderNow()
             }
         }
     }
 
-    private func render() {
+    func renderNow() {
+        guard wall?.isPaused != true else { return }
         lastRender = CACurrentMediaTime()
-        tile.show(stream?.surface)
+        tile.show(surface)
     }
 }

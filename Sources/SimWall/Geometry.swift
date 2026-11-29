@@ -49,8 +49,12 @@ enum GridLayout {
         let columns: Int
     }
 
-    static func compute(count n: Int, aspect: CGFloat, viewport: CGSize, mode: LayoutMode) -> Result {
-        guard n > 0, aspect > 0 else { return Result(frames: [], contentSize: viewport, columns: 0) }
+    static func compute(aspects: [CGFloat], viewport: CGSize, mode: LayoutMode) -> Result {
+        let valid = aspects.map { $0 > 0 ? $0 : 0 }
+        guard let cellAspect = valid.max(), cellAspect > 0 else {
+            return Result(frames: [], contentSize: viewport, columns: 0)
+        }
+        let n = valid.count
         let extraH = labelHeight + labelSpacing
         let cols: Int
         let bodyH: CGFloat
@@ -61,35 +65,40 @@ enum GridLayout {
                 let rows = (n + c - 1) / c
                 let cellW = (viewport.width - gap * CGFloat(c + 1)) / CGFloat(c)
                 let cellH = (viewport.height - gap * CGFloat(rows + 1)) / CGFloat(rows) - extraH
-                let h = min(cellH, cellW / aspect)
+                let h = min(cellH, cellW / cellAspect)
                 if h > best.bodyH { best = (c, h) }
             }
             (cols, bodyH) = best
         case .columns(let c):
             cols = max(1, c)
-            bodyH = (viewport.width - gap * CGFloat(cols + 1)) / CGFloat(cols) / aspect
+            bodyH = (viewport.width - gap * CGFloat(cols + 1)) / CGFloat(cols) / cellAspect
         case .size(let size):
             bodyH = size.bodyHeight
-            cols = max(1, Int((viewport.width - gap) / (bodyH * aspect + gap)))
+            cols = max(1, Int((viewport.width - gap) / (bodyH * cellAspect + gap)))
         }
         let rows = (n + cols - 1) / cols
-        let tileW = floor(max(0, bodyH) * aspect)
-        let tileH = floor(max(0, bodyH) + extraH)
+        let height = max(0, bodyH)
+        let cellW = floor(height * cellAspect)
+        let tileH = floor(height + extraH)
         let contentH = CGFloat(rows) * tileH + gap * CGFloat(rows + 1)
-        let height = mode == .fit ? viewport.height : max(viewport.height, contentH)
+        let totalH = mode == .fit ? viewport.height : max(viewport.height, contentH)
         let usedCols = min(cols, n)
-        let padX = mode == .fit
-            ? (viewport.width - tileW * CGFloat(cols)) / CGFloat(cols + 1)
-            : gap
+        let padX = mode == .fit ? (viewport.width - cellW * CGFloat(cols)) / CGFloat(cols + 1) : gap
         let padY = mode == .fit ? (viewport.height - tileH * CGFloat(rows)) / CGFloat(rows + 1) : gap
-        let rowWidth = tileW * CGFloat(usedCols) + padX * CGFloat(usedCols - 1)
+        let rowWidth = cellW * CGFloat(usedCols) + padX * CGFloat(usedCols - 1)
         let originX = mode == .fit ? padX : max(gap, (viewport.width - rowWidth) / 2)
-        let frames = (0..<n).map { i in
-            CGRect(x: originX + CGFloat(i % cols) * (tileW + padX),
-                   y: padY + CGFloat(i / cols) * (tileH + padY),
-                   width: tileW, height: tileH).integral
+        let frames = valid.enumerated().map { i, aspect in
+            let tileW = floor(height * (aspect > 0 ? aspect : cellAspect))
+            let cellX = originX + CGFloat(i % cols) * (cellW + padX)
+            return CGRect(x: cellX + (cellW - tileW) / 2,
+                          y: padY + CGFloat(i / cols) * (tileH + padY),
+                          width: tileW, height: tileH).integral
         }
-        return Result(frames: frames, contentSize: CGSize(width: viewport.width, height: height), columns: cols)
+        return Result(frames: frames, contentSize: CGSize(width: viewport.width, height: totalH), columns: cols)
+    }
+
+    static func compute(count n: Int, aspect: CGFloat, viewport: CGSize, mode: LayoutMode) -> Result {
+        compute(aspects: Array(repeating: aspect, count: max(0, n)), viewport: viewport, mode: mode)
     }
 }
 
@@ -120,6 +129,14 @@ enum TouchGeometry {
                        y: clamp(1 - (point.y - screen.minY) / screen.height))
     }
 
+    static func aspectFit(_ content: CGSize, in frame: CGRect) -> CGRect {
+        guard content.width > 0, content.height > 0, frame.width > 0, frame.height > 0 else { return frame }
+        let scale = min(frame.width / content.width, frame.height / content.height)
+        let size = CGSize(width: content.width * scale, height: content.height * scale)
+        return CGRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2,
+                      width: size.width, height: size.height)
+    }
+
     static func edge(for ratio: CGPoint) -> TouchEdge {
         ratio.y > bottomEdgeThreshold ? .bottom : .none
     }
@@ -147,5 +164,17 @@ enum DeviceFilter {
             let n = name(item)
             return regex.firstMatch(in: n, range: NSRange(n.startIndex..., in: n)) == nil
         }
+    }
+}
+
+enum ScrollTarget: Equatable {
+    case simulator, wall
+}
+
+enum ScrollRouting {
+    static func target(interactive: Bool, wallScrollable: Bool, optionHeld: Bool) -> ScrollTarget {
+        guard interactive else { return .wall }
+        if !wallScrollable { return .simulator }
+        return optionHeld ? .simulator : .wall
     }
 }
