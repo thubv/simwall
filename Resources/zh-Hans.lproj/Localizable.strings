@@ -1,0 +1,16 @@
+"No simulators are running" = "没有正在运行的模拟器";
+"Double-click to open Device Hub" = "双击打开 Device Hub";
+"Show SimWall" = "显示 SimWall";
+"Hide SimWall" = "隐藏 SimWall";
+"Full Screen" = "全屏";
+"Display Style" = "显示样式";
+"With Device Bezel" = "显示设备边框";
+"Screen Only (Grid)" = "仅屏幕（网格）";
+"Display" = "显示器";
+"Automatic (Prefer External Display)" = "自动（优先外接显示器）";
+"%@ (Built-in)" = "%@（内建）";
+"Frame Rate" = "帧率";
+"Open Automatically on External Display" = "连接外接显示器时自动打开";
+"Launch at Login" = "登录时启动";
+"Open Device Hub" = "打开 Device Hub";
+"Quit SimWall" = "退出 SimWall";

@@ -1,0 +1,16 @@
+"No simulators are running" = "Нет запущенных симуляторов";
+"Double-click to open Device Hub" = "Дважды щелкните, чтобы открыть Device Hub";
+"Show SimWall" = "Показать SimWall";
+"Hide SimWall" = "Скрыть SimWall";
+"Full Screen" = "Полноэкранный режим";
+"Display Style" = "Стиль отображения";
+"With Device Bezel" = "С рамкой устройства";
+"Screen Only (Grid)" = "Только экран (сетка)";
+"Display" = "Дисплей";
+"Automatic (Prefer External Display)" = "Автоматически (внешний дисплей в приоритете)";
+"%@ (Built-in)" = "%@ (встроенный)";
+"Frame Rate" = "Частота кадров";
+"Open Automatically on External Display" = "Открывать автоматически на внешнем дисплее";
+"Launch at Login" = "Запускать при входе";
+"Open Device Hub" = "Открыть Device Hub";
+"Quit SimWall" = "Завершить SimWall";

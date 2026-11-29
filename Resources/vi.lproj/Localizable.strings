@@ -1,0 +1,16 @@
+"No simulators are running" = "Không có simulator nào đang chạy";
+"Double-click to open Device Hub" = "Nhấp đúp để mở Device Hub";
+"Show SimWall" = "Hiện SimWall";
+"Hide SimWall" = "Ẩn SimWall";
+"Full Screen" = "Toàn màn hình";
+"Display Style" = "Kiểu hiển thị";
+"With Device Bezel" = "Có viền thiết bị";
+"Screen Only (Grid)" = "Chỉ màn hình (lưới)";
+"Display" = "Màn hình";
+"Automatic (Prefer External Display)" = "Tự động (ưu tiên màn hình ngoài)";
+"%@ (Built-in)" = "%@ (tích hợp)";
+"Frame Rate" = "Tốc độ khung hình";
+"Open Automatically on External Display" = "Tự mở khi cắm màn hình ngoài";
+"Launch at Login" = "Chạy khi đăng nhập";
+"Open Device Hub" = "Mở Device Hub";
+"Quit SimWall" = "Thoát SimWall";

@@ -37,7 +37,7 @@ final class TileView: NSView {
         label.alignment = .center
         label.lineBreakMode = .byTruncatingMiddle
         addSubview(label)
-        toolTip = "Double-click: mở Device Hub"
+        toolTip = L("Double-click to open Device Hub")
     }
 
     required init?(coder: NSCoder) { nil }
@@ -100,7 +100,7 @@ final class GridView: NSView {
             needsLayout = true
         }
     }
-    private let emptyLabel = NSTextField(labelWithString: "Không có simulator nào đang bật")
+    private let emptyLabel = NSTextField(labelWithString: L("No simulators are running"))
 
     override init(frame: NSRect) {
         super.init(frame: frame)

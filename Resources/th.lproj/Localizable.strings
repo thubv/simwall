@@ -1,0 +1,16 @@
+"No simulators are running" = "ไม่มีซิมูเลเตอร์ที่กำลังทำงาน";
+"Double-click to open Device Hub" = "คลิกสองครั้งเพื่อเปิด Device Hub";
+"Show SimWall" = "แสดง SimWall";
+"Hide SimWall" = "ซ่อน SimWall";
+"Full Screen" = "เต็มหน้าจอ";
+"Display Style" = "รูปแบบการแสดงผล";
+"With Device Bezel" = "แสดงกรอบอุปกรณ์";
+"Screen Only (Grid)" = "เฉพาะหน้าจอ (ตาราง)";
+"Display" = "จอภาพ";
+"Automatic (Prefer External Display)" = "อัตโนมัติ (เลือกจอภาพภายนอกก่อน)";
+"%@ (Built-in)" = "%@ (ในตัว)";
+"Frame Rate" = "อัตราเฟรม";
+"Open Automatically on External Display" = "เปิดอัตโนมัติบนจอภาพภายนอก";
+"Launch at Login" = "เปิดเมื่อเข้าสู่ระบบ";
+"Open Device Hub" = "เปิด Device Hub";
+"Quit SimWall" = "ออกจาก SimWall";

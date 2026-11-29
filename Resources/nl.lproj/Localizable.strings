@@ -1,0 +1,16 @@
+"No simulators are running" = "Geen simulators actief";
+"Double-click to open Device Hub" = "Dubbelklik om Device Hub te openen";
+"Show SimWall" = "Toon SimWall";
+"Hide SimWall" = "Verberg SimWall";
+"Full Screen" = "Schermvullend";
+"Display Style" = "Weergavestijl";
+"With Device Bezel" = "Met apparaatrand";
+"Screen Only (Grid)" = "Alleen scherm (raster)";
+"Display" = "Beeldscherm";
+"Automatic (Prefer External Display)" = "Automatisch (voorkeur voor extern beeldscherm)";
+"%@ (Built-in)" = "%@ (ingebouwd)";
+"Frame Rate" = "Beeldsnelheid";
+"Open Automatically on External Display" = "Automatisch openen op extern beeldscherm";
+"Launch at Login" = "Open bij inloggen";
+"Open Device Hub" = "Open Device Hub";
+"Quit SimWall" = "Stop SimWall";

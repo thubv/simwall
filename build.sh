@@ -5,6 +5,7 @@ app=build/SimWall.app
 mkdir -p $app/Contents/MacOS
 mkdir -p $app/Contents/Resources
 cp Info.plist $app/Contents/Info.plist
+cp -R Resources/ $app/Contents/Resources/
 cp Assets/AppIcon.icns $app/Contents/Resources/AppIcon.icns
 swiftc -O -swift-version 5 Sources/*.swift -o $app/Contents/MacOS/SimWall
 codesign -s - --force $app

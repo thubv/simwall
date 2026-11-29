@@ -1,0 +1,16 @@
+"No simulators are running" = "Çalışan simülatör yok";
+"Double-click to open Device Hub" = "Device Hub’ı açmak için çift tıklayın";
+"Show SimWall" = "SimWall’u göster";
+"Hide SimWall" = "SimWall’u gizle";
+"Full Screen" = "Tam ekran";
+"Display Style" = "Görüntüleme stili";
+"With Device Bezel" = "Aygıt çerçevesiyle";
+"Screen Only (Grid)" = "Yalnızca ekran (ızgara)";
+"Display" = "Ekran";
+"Automatic (Prefer External Display)" = "Otomatik (harici ekranı tercih et)";
+"%@ (Built-in)" = "%@ (yerleşik)";
+"Frame Rate" = "Kare hızı";
+"Open Automatically on External Display" = "Harici ekranda otomatik olarak aç";
+"Launch at Login" = "Oturum açıldığında başlat";
+"Open Device Hub" = "Device Hub’ı aç";
+"Quit SimWall" = "SimWall’dan çık";

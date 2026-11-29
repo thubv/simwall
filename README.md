@@ -8,6 +8,7 @@ A live "device farm" wall for iOS Simulators on macOS. One window shows every bo
 - **Auto-discovery**: simulators appear and disappear as they boot and shut down.
 - **Bezel or screen-only** grid, using Xcode's own DeviceKit chrome.
 - **External-display aware**: runs in the menu bar; opens itself on an external display when one is plugged in, hides when it is unplugged. On the built-in display it only shows when you open it.
+- **22 languages**: English, Tiếng Việt, 日本語, 简体中文, 繁體中文, 한국어, Français, Deutsch, Español, Italiano, Português (BR/PT), Русский, Українська, Polski, Nederlands, Svenska, Türkçe, العربية, हिन्दी, Bahasa Indonesia, ไทย.
 - **Menu bar controls**: show/hide, full screen, display style, target display, frame rate (1–60 fps), auto-open, launch at login, open Device Hub.
 
 ## Requirements
@@ -34,3 +35,11 @@ rm ~/Library/LaunchAgents/local.simwall.plist
 
 - Uses private CoreSimulator APIs (the same surface used by tools like idb). A future Xcode release may change them; tiles then stay blank.
 - The view is read-only. Double-click a tile to open Device Hub for interaction.
+
+## Contributing
+
+Issues and pull requests are welcome. To add a language, copy `Resources/en.lproj/Localizable.strings` to `Resources/<code>.lproj/` and add the code to `CFBundleLocalizations` in `Info.plist`.
+
+## License
+
+[MIT](LICENSE) — free and open source.

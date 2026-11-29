@@ -1,0 +1,16 @@
+"No simulators are running" = "Inga simulatorer körs";
+"Double-click to open Device Hub" = "Dubbelklicka för att öppna Device Hub";
+"Show SimWall" = "Visa SimWall";
+"Hide SimWall" = "Göm SimWall";
+"Full Screen" = "Helskärm";
+"Display Style" = "Visningsstil";
+"With Device Bezel" = "Med enhetsram";
+"Screen Only (Grid)" = "Endast skärm (rutnät)";
+"Display" = "Skärm";
+"Automatic (Prefer External Display)" = "Automatiskt (föredra extern skärm)";
+"%@ (Built-in)" = "%@ (inbyggd)";
+"Frame Rate" = "Bildfrekvens";
+"Open Automatically on External Display" = "Öppna automatiskt på extern skärm";
+"Launch at Login" = "Öppna vid inloggning";
+"Open Device Hub" = "Öppna Device Hub";
+"Quit SimWall" = "Avsluta SimWall";

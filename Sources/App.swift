@@ -1,5 +1,7 @@
 import AppKit
 
+func L(_ key: String) -> String { Bundle.main.localizedString(forKey: key, value: key, table: nil) }
+
 enum Pref {
     static let fps = "fps"
     static let autoOpen = "autoOpenOnExternal"
@@ -155,38 +157,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let visible = window.isVisible
-        menu.addItem(item(visible ? "Ẩn SimWall" : "Hiện SimWall", #selector(toggleWall), key: ""))
-        let fs = item("Toàn màn hình", #selector(toggleFullScreen), key: "")
+        menu.addItem(item(visible ? L("Hide SimWall") : L("Show SimWall"), #selector(toggleWall), key: ""))
+        let fs = item(L("Full Screen"), #selector(toggleFullScreen), key: "")
         fs.state = window.styleMask.contains(.fullScreen) ? .on : .off
         fs.isEnabled = visible
         menu.addItem(fs)
         menu.addItem(.separator())
 
         let styleMenu = NSMenu()
-        for (style, title) in [(DisplayStyle.bezel, "Có vỏ iPhone"), (.screenOnly, "Chỉ màn hình (lưới)")] {
+        for (style, title) in [(DisplayStyle.bezel, L("With Device Bezel")), (.screenOnly, L("Screen Only (Grid)"))] {
             let i = item(title, #selector(pickStyle(_:)), key: "")
             i.representedObject = style.rawValue
             i.state = wall.style == style ? .on : .off
             styleMenu.addItem(i)
         }
-        let styleItem = NSMenuItem(title: "Kiểu hiển thị", action: nil, keyEquivalent: "")
+        let styleItem = NSMenuItem(title: L("Display Style"), action: nil, keyEquivalent: "")
         styleItem.submenu = styleMenu
         menu.addItem(styleItem)
 
         let screenMenu = NSMenu()
         let pref = defaults.string(forKey: Pref.screen) ?? Pref.autoScreen
-        let auto = item("Tự động (ưu tiên màn hình ngoài)", #selector(pickScreen(_:)), key: "")
+        let auto = item(L("Automatic (Prefer External Display)"), #selector(pickScreen(_:)), key: "")
         auto.representedObject = Pref.autoScreen
         auto.state = pref == Pref.autoScreen ? .on : .off
         screenMenu.addItem(auto)
         screenMenu.addItem(.separator())
         for s in NSScreen.screens {
-            let i = item(s.localizedName + (s.isBuiltin ? " (tích hợp)" : ""), #selector(pickScreen(_:)), key: "")
+            let i = item(s.isBuiltin ? String(format: L("%@ (Built-in)"), s.localizedName) : s.localizedName, #selector(pickScreen(_:)), key: "")
             i.representedObject = String(s.displayID)
             i.state = pref == String(s.displayID) ? .on : .off
             screenMenu.addItem(i)
         }
-        let screens = NSMenuItem(title: "Màn hình", action: nil, keyEquivalent: "")
+        let screens = NSMenuItem(title: L("Display"), action: nil, keyEquivalent: "")
         screens.submenu = screenMenu
         menu.addItem(screens)
 
@@ -197,20 +199,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             i.state = wall.maxFPS == fps ? .on : .off
             fpsMenu.addItem(i)
         }
-        let fpsItem = NSMenuItem(title: "Tốc độ khung hình", action: nil, keyEquivalent: "")
+        let fpsItem = NSMenuItem(title: L("Frame Rate"), action: nil, keyEquivalent: "")
         fpsItem.submenu = fpsMenu
         menu.addItem(fpsItem)
         menu.addItem(.separator())
 
-        let autoOpen = item("Tự mở khi cắm màn hình ngoài", #selector(toggleAutoOpen), key: "")
+        let autoOpen = item(L("Open Automatically on External Display"), #selector(toggleAutoOpen), key: "")
         autoOpen.state = defaults.bool(forKey: Pref.autoOpen) ? .on : .off
         menu.addItem(autoOpen)
-        let login = item("Chạy nền khi đăng nhập", #selector(toggleLogin), key: "")
+        let login = item(L("Launch at Login"), #selector(toggleLogin), key: "")
         login.state = LoginAgent.isEnabled ? .on : .off
         menu.addItem(login)
         menu.addItem(.separator())
-        menu.addItem(item("Mở Device Hub", #selector(openDeviceHub), key: ""))
-        menu.addItem(item("Thoát SimWall", #selector(quit), key: "q"))
+        menu.addItem(item(L("Open Device Hub"), #selector(openDeviceHub), key: ""))
+        menu.addItem(item(L("Quit SimWall"), #selector(quit), key: "q"))
     }
 
     private func item(_ title: String, _ action: Selector, key: String) -> NSMenuItem {

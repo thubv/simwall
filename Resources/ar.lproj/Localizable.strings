@@ -1,0 +1,16 @@
+"No simulators are running" = "لا توجد أجهزة محاكاة قيد التشغيل";
+"Double-click to open Device Hub" = "انقر مرتين لفتح Device Hub";
+"Show SimWall" = "إظهار SimWall";
+"Hide SimWall" = "إخفاء SimWall";
+"Full Screen" = "ملء الشاشة";
+"Display Style" = "نمط العرض";
+"With Device Bezel" = "مع إطار الجهاز";
+"Screen Only (Grid)" = "الشاشة فقط (شبكة)";
+"Display" = "الشاشة";
+"Automatic (Prefer External Display)" = "تلقائي (تفضيل الشاشة الخارجية)";
+"%@ (Built-in)" = "%@ (مدمجة)";
+"Frame Rate" = "معدل الإطارات";
+"Open Automatically on External Display" = "الفتح تلقائيًا على شاشة خارجية";
+"Launch at Login" = "التشغيل عند تسجيل الدخول";
+"Open Device Hub" = "فتح Device Hub";
+"Quit SimWall" = "إنهاء SimWall";

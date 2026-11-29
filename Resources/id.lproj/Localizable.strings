@@ -1,0 +1,16 @@
+"No simulators are running" = "Tidak ada simulator yang berjalan";
+"Double-click to open Device Hub" = "Klik dua kali untuk membuka Device Hub";
+"Show SimWall" = "Tampilkan SimWall";
+"Hide SimWall" = "Sembunyikan SimWall";
+"Full Screen" = "Layar Penuh";
+"Display Style" = "Gaya Tampilan";
+"With Device Bezel" = "Dengan Bingkai Perangkat";
+"Screen Only (Grid)" = "Hanya Layar (Kisi)";
+"Display" = "Layar";
+"Automatic (Prefer External Display)" = "Otomatis (Utamakan Layar Eksternal)";
+"%@ (Built-in)" = "%@ (Bawaan)";
+"Frame Rate" = "Kecepatan Bingkai";
+"Open Automatically on External Display" = "Buka Otomatis di Layar Eksternal";
+"Launch at Login" = "Buka saat Masuk";
+"Open Device Hub" = "Buka Device Hub";
+"Quit SimWall" = "Keluar dari SimWall";

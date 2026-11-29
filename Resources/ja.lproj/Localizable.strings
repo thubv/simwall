@@ -1,0 +1,16 @@
+"No simulators are running" = "実行中のシミュレータはありません";
+"Double-click to open Device Hub" = "ダブルクリックで Device Hub を開く";
+"Show SimWall" = "SimWall を表示";
+"Hide SimWall" = "SimWall を隠す";
+"Full Screen" = "フルスクリーン";
+"Display Style" = "表示スタイル";
+"With Device Bezel" = "デバイスベゼルあり";
+"Screen Only (Grid)" = "画面のみ（グリッド）";
+"Display" = "ディスプレイ";
+"Automatic (Prefer External Display)" = "自動（外部ディスプレイを優先）";
+"%@ (Built-in)" = "%@（内蔵）";
+"Frame Rate" = "フレームレート";
+"Open Automatically on External Display" = "外部ディスプレイ接続時に自動で開く";
+"Launch at Login" = "ログイン時に起動";
+"Open Device Hub" = "Device Hub を開く";
+"Quit SimWall" = "SimWall を終了";

@@ -1,0 +1,16 @@
+"No simulators are running" = "沒有正在執行的模擬器";
+"Double-click to open Device Hub" = "按兩下以打開 Device Hub";
+"Show SimWall" = "顯示 SimWall";
+"Hide SimWall" = "隱藏 SimWall";
+"Full Screen" = "全螢幕";
+"Display Style" = "顯示樣式";
+"With Device Bezel" = "顯示裝置邊框";
+"Screen Only (Grid)" = "僅螢幕（格狀）";
+"Display" = "顯示器";
+"Automatic (Prefer External Display)" = "自動（優先外接顯示器）";
+"%@ (Built-in)" = "%@（內建）";
+"Frame Rate" = "影格速率";
+"Open Automatically on External Display" = "連接外接顯示器時自動打開";
+"Launch at Login" = "登入時啟動";
+"Open Device Hub" = "打開 Device Hub";
+"Quit SimWall" = "結束 SimWall";

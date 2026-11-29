@@ -1,0 +1,16 @@
+"No simulators are running" = "कोई सिम्युलेटर नहीं चल रहा है";
+"Double-click to open Device Hub" = "Device Hub खोलने के लिए डबल-क्लिक करें";
+"Show SimWall" = "SimWall दिखाएँ";
+"Hide SimWall" = "SimWall छिपाएँ";
+"Full Screen" = "पूर्ण स्क्रीन";
+"Display Style" = "डिस्प्ले शैली";
+"With Device Bezel" = "डिवाइस फ़्रेम के साथ";
+"Screen Only (Grid)" = "केवल स्क्रीन (ग्रिड)";
+"Display" = "डिस्प्ले";
+"Automatic (Prefer External Display)" = "स्वचालित (बाहरी डिस्प्ले को प्राथमिकता)";
+"%@ (Built-in)" = "%@ (बिल्ट-इन)";
+"Frame Rate" = "फ़्रेम दर";
+"Open Automatically on External Display" = "बाहरी डिस्प्ले पर अपने-आप खोलें";
+"Launch at Login" = "लॉग इन पर शुरू करें";
+"Open Device Hub" = "Device Hub खोलें";
+"Quit SimWall" = "SimWall बंद करें";

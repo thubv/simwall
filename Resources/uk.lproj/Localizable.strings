@@ -1,0 +1,16 @@
+"No simulators are running" = "Немає запущених симуляторів";
+"Double-click to open Device Hub" = "Двічі клацніть, щоб відкрити Device Hub";
+"Show SimWall" = "Показати SimWall";
+"Hide SimWall" = "Сховати SimWall";
+"Full Screen" = "Повноекранний режим";
+"Display Style" = "Стиль відображення";
+"With Device Bezel" = "З рамкою пристрою";
+"Screen Only (Grid)" = "Лише екран (сітка)";
+"Display" = "Дисплей";
+"Automatic (Prefer External Display)" = "Автоматично (зовнішній дисплей у пріоритеті)";
+"%@ (Built-in)" = "%@ (вбудований)";
+"Frame Rate" = "Частота кадрів";
+"Open Automatically on External Display" = "Відкривати автоматично на зовнішньому дисплеї";
+"Launch at Login" = "Запускати під час входу";
+"Open Device Hub" = "Відкрити Device Hub";
+"Quit SimWall" = "Закрити SimWall";

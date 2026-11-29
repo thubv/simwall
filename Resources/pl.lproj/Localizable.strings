@@ -1,0 +1,16 @@
+"No simulators are running" = "Brak uruchomionych symulatorów";
+"Double-click to open Device Hub" = "Kliknij dwukrotnie, aby otworzyć Device Hub";
+"Show SimWall" = "Pokaż SimWall";
+"Hide SimWall" = "Ukryj SimWall";
+"Full Screen" = "Pełny ekran";
+"Display Style" = "Styl wyświetlania";
+"With Device Bezel" = "Z ramką urządzenia";
+"Screen Only (Grid)" = "Tylko ekran (siatka)";
+"Display" = "Monitor";
+"Automatic (Prefer External Display)" = "Automatycznie (preferuj monitor zewnętrzny)";
+"%@ (Built-in)" = "%@ (wbudowany)";
+"Frame Rate" = "Liczba klatek na sekundę";
+"Open Automatically on External Display" = "Otwieraj automatycznie na monitorze zewnętrznym";
+"Launch at Login" = "Uruchamiaj po zalogowaniu";
+"Open Device Hub" = "Otwórz Device Hub";
+"Quit SimWall" = "Zakończ SimWall";
