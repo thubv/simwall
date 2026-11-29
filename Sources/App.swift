@@ -1,0 +1,271 @@
+import AppKit
+
+enum Pref {
+    static let fps = "fps"
+    static let autoOpen = "autoOpenOnExternal"
+    static let screen = "preferredScreen"
+    static let autoScreen = "auto"
+    static let style = "displayStyle"
+}
+
+enum LoginAgent {
+    static let label = "local.simwall"
+    static var plistURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")
+    }
+    static var isEnabled: Bool { FileManager.default.fileExists(atPath: plistURL.path) }
+
+    static func setEnabled(_ on: Bool) {
+        guard on else { try? FileManager.default.removeItem(at: plistURL); return }
+        let plist: [String: Any] = [
+            "Label": label,
+            "ProgramArguments": [Bundle.main.executablePath ?? "", "--agent"],
+            "RunAtLoad": true,
+            "KeepAlive": ["SuccessfulExit": false],
+            "ProcessType": "Interactive",
+        ]
+        let data = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try? data?.write(to: plistURL)
+    }
+}
+
+extension NSScreen {
+    var displayID: CGDirectDisplayID { deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0 }
+    var isBuiltin: Bool { CGDisplayIsBuiltin(displayID) != 0 }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+    private let wall = Wall()
+    private var window: NSWindow!
+    private var statusItem: NSStatusItem!
+    private var shownAutomatically = false
+    private var hadExternal = false
+    private var countTimer: Timer?
+    private let defaults = UserDefaults.standard
+
+    private var external: NSScreen? {
+        NSScreen.screens.filter { !$0.isBuiltin }.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
+    }
+
+    private var targetScreen: NSScreen {
+        let pref = defaults.string(forKey: Pref.screen) ?? Pref.autoScreen
+        if pref != Pref.autoScreen, let s = NSScreen.screens.first(where: { String($0.displayID) == pref }) { return s }
+        return external ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        defaults.register(defaults: [Pref.fps: 30.0, Pref.autoOpen: true, Pref.screen: Pref.autoScreen,
+                                      Pref.style: DisplayStyle.bezel.rawValue])
+        wall.maxFPS = defaults.double(forKey: Pref.fps)
+        wall.style = DisplayStyle(rawValue: defaults.string(forKey: Pref.style) ?? "") ?? .bezel
+        wall.onCountChange = { [weak self] n in self?.updateStatusTitle(n) }
+
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 900),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          backing: .buffered, defer: false)
+        window.title = "SimWall"
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior = [.fullScreenPrimary, .managed]
+        window.contentView = wall.view
+        window.delegate = self
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "iphone.gen3", accessibilityDescription: "SimWall")
+        statusItem.button?.imagePosition = .imageLeading
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+
+        hadExternal = external != nil
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+
+        let launchedByAgent = CommandLine.arguments.contains("--agent")
+        if !launchedByAgent {
+            show(automatic: false)
+        } else if hadExternal && defaults.bool(forKey: Pref.autoOpen) {
+            show(automatic: true)
+        } else {
+            startCountPolling()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        show(automatic: false)
+        return false
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    @objc private func screensChanged() {
+        let hasExternal = external != nil
+        defer { hadExternal = hasExternal }
+        if hasExternal && !hadExternal && defaults.bool(forKey: Pref.autoOpen) {
+            show(automatic: !window.isVisible || shownAutomatically)
+        } else if !hasExternal && hadExternal && window.isVisible {
+            if shownAutomatically { hide() } else { place(on: targetScreen) }
+        }
+    }
+
+    private func show(automatic: Bool) {
+        shownAutomatically = automatic
+        countTimer?.invalidate()
+        countTimer = nil
+        if window.styleMask.contains(.fullScreen), window.screen != targetScreen { window.toggleFullScreen(nil) }
+        if !window.styleMask.contains(.fullScreen) { place(on: targetScreen) }
+        wall.start()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    private func hide() {
+        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+        window.orderOut(nil)
+        wall.stop()
+        startCountPolling()
+    }
+
+    private func place(on screen: NSScreen) {
+        window.setFrame(screen.visibleFrame, display: true)
+    }
+
+    private func startCountPolling() {
+        updateStatusTitle(wall.bootedCount())
+        countTimer?.invalidate()
+        countTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateStatusTitle(self?.wall.bootedCount() ?? 0) }
+        }
+    }
+
+    private func updateStatusTitle(_ n: Int) {
+        statusItem.button?.title = n > 0 ? " \(n)" : ""
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        hide()
+        return false
+    }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        guard window.isVisible else { return }
+        if window.occlusionState.contains(.visible) { wall.start() } else { wall.stop() }
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let visible = window.isVisible
+        menu.addItem(item(visible ? "Ẩn SimWall" : "Hiện SimWall", #selector(toggleWall), key: ""))
+        let fs = item("Toàn màn hình", #selector(toggleFullScreen), key: "")
+        fs.state = window.styleMask.contains(.fullScreen) ? .on : .off
+        fs.isEnabled = visible
+        menu.addItem(fs)
+        menu.addItem(.separator())
+
+        let styleMenu = NSMenu()
+        for (style, title) in [(DisplayStyle.bezel, "Có vỏ iPhone"), (.screenOnly, "Chỉ màn hình (lưới)")] {
+            let i = item(title, #selector(pickStyle(_:)), key: "")
+            i.representedObject = style.rawValue
+            i.state = wall.style == style ? .on : .off
+            styleMenu.addItem(i)
+        }
+        let styleItem = NSMenuItem(title: "Kiểu hiển thị", action: nil, keyEquivalent: "")
+        styleItem.submenu = styleMenu
+        menu.addItem(styleItem)
+
+        let screenMenu = NSMenu()
+        let pref = defaults.string(forKey: Pref.screen) ?? Pref.autoScreen
+        let auto = item("Tự động (ưu tiên màn hình ngoài)", #selector(pickScreen(_:)), key: "")
+        auto.representedObject = Pref.autoScreen
+        auto.state = pref == Pref.autoScreen ? .on : .off
+        screenMenu.addItem(auto)
+        screenMenu.addItem(.separator())
+        for s in NSScreen.screens {
+            let i = item(s.localizedName + (s.isBuiltin ? " (tích hợp)" : ""), #selector(pickScreen(_:)), key: "")
+            i.representedObject = String(s.displayID)
+            i.state = pref == String(s.displayID) ? .on : .off
+            screenMenu.addItem(i)
+        }
+        let screens = NSMenuItem(title: "Màn hình", action: nil, keyEquivalent: "")
+        screens.submenu = screenMenu
+        menu.addItem(screens)
+
+        let fpsMenu = NSMenu()
+        for fps in [60.0, 30.0, 15.0, 5.0, 1.0] {
+            let i = item("\(Int(fps)) fps", #selector(pickFPS(_:)), key: "")
+            i.representedObject = fps
+            i.state = wall.maxFPS == fps ? .on : .off
+            fpsMenu.addItem(i)
+        }
+        let fpsItem = NSMenuItem(title: "Tốc độ khung hình", action: nil, keyEquivalent: "")
+        fpsItem.submenu = fpsMenu
+        menu.addItem(fpsItem)
+        menu.addItem(.separator())
+
+        let autoOpen = item("Tự mở khi cắm màn hình ngoài", #selector(toggleAutoOpen), key: "")
+        autoOpen.state = defaults.bool(forKey: Pref.autoOpen) ? .on : .off
+        menu.addItem(autoOpen)
+        let login = item("Chạy nền khi đăng nhập", #selector(toggleLogin), key: "")
+        login.state = LoginAgent.isEnabled ? .on : .off
+        menu.addItem(login)
+        menu.addItem(.separator())
+        menu.addItem(item("Mở Device Hub", #selector(openDeviceHub), key: ""))
+        menu.addItem(item("Thoát SimWall", #selector(quit), key: "q"))
+    }
+
+    private func item(_ title: String, _ action: Selector, key: String) -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        i.target = self
+        return i
+    }
+
+    @objc private func toggleWall() { window.isVisible ? hide() : show(automatic: false) }
+
+    @objc private func toggleFullScreen() {
+        if !window.styleMask.contains(.fullScreen) { place(on: targetScreen) }
+        window.toggleFullScreen(nil)
+    }
+
+    @objc private func pickScreen(_ sender: NSMenuItem) {
+        defaults.set(sender.representedObject as? String, forKey: Pref.screen)
+        guard window.isVisible else { return }
+        if window.styleMask.contains(.fullScreen) {
+            window.toggleFullScreen(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self else { return }
+                self.place(on: self.targetScreen)
+                self.window.toggleFullScreen(nil)
+            }
+        } else {
+            place(on: targetScreen)
+        }
+    }
+
+    @objc private func pickStyle(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let style = DisplayStyle(rawValue: raw) else { return }
+        wall.style = style
+        defaults.set(raw, forKey: Pref.style)
+    }
+
+    @objc private func pickFPS(_ sender: NSMenuItem) {
+        guard let fps = sender.representedObject as? Double else { return }
+        wall.maxFPS = fps
+        defaults.set(fps, forKey: Pref.fps)
+    }
+
+    @objc private func toggleAutoOpen() { defaults.set(!defaults.bool(forKey: Pref.autoOpen), forKey: Pref.autoOpen) }
+    @objc private func toggleLogin() { LoginAgent.setEnabled(!LoginAgent.isEnabled) }
+    @objc private func openDeviceHub() { NSWorkspace.shared.openApplication(at: deviceHubURL, configuration: .init()) }
+    @objc private func quit() { NSApp.terminate(nil) }
+}
+
+@main
+struct SimWallMain {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+}
