@@ -1,5 +1,4 @@
 "No simulators are running" = "Нет запущенных симуляторов";
-"Double-click to open Device Hub" = "Дважды щелкните, чтобы открыть Device Hub";
 "Show SimWall" = "Показать SimWall";
 "Hide SimWall" = "Скрыть SimWall";
 "Full Screen" = "Полноэкранный режим";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "Завершить SimWall";
 "Language" = "Язык";
 "System Default" = "Как в системе";
+"Right-click for more options" = "Щелкните правой кнопкой для других действий";
+"Home" = "Домой";
+"Open in Device Hub" = "Открыть в Device Hub";
+"Layout" = "Макет";
+"Fit to Window" = "По размеру окна";
+"%d Columns" = "Столбцов: %d";
+"Small" = "Маленький";
+"Medium" = "Средний";
+"Large" = "Большой";
+"Allow Interaction" = "Разрешить управление";

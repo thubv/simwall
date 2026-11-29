@@ -34,8 +34,10 @@ enum Pref {
     static let fps = "fps"
     static let autoOpen = "autoOpenOnExternal"
     static let screen = "preferredScreen"
-    static let autoScreen = "auto"
+    static let autoScreen = ScreenChooser.automatic
     static let style = "displayStyle"
+    static let layout = "layoutMode"
+    static let interactive = "interactive"
 }
 
 enum LoginAgent {
@@ -45,16 +47,22 @@ enum LoginAgent {
     }
     static var isEnabled: Bool { FileManager.default.fileExists(atPath: plistURL.path) }
 
-    static func setEnabled(_ on: Bool) {
-        guard on else { try? FileManager.default.removeItem(at: plistURL); return }
-        let plist: [String: Any] = [
+    static let agentArgument = "--agent"
+
+    static func plist(executablePath: String) -> [String: Any] {
+        [
             "Label": label,
-            "ProgramArguments": [Bundle.main.executablePath ?? "", "--agent"],
+            "ProgramArguments": [executablePath, agentArgument],
             "RunAtLoad": true,
             "KeepAlive": ["SuccessfulExit": false],
             "ProcessType": "Interactive",
         ]
-        let data = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+    }
+
+    static func setEnabled(_ on: Bool) {
+        guard on else { try? FileManager.default.removeItem(at: plistURL); return }
+        let data = try? PropertyListSerialization.data(
+            fromPropertyList: plist(executablePath: Bundle.main.executablePath ?? ""), format: .xml, options: 0)
         try? data?.write(to: plistURL)
     }
 }
@@ -62,6 +70,7 @@ enum LoginAgent {
 extension NSScreen {
     var displayID: CGDirectDisplayID { deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0 }
     var isBuiltin: Bool { CGDisplayIsBuiltin(displayID) != 0 }
+    var info: ScreenInfo { ScreenInfo(id: String(displayID), isBuiltin: isBuiltin, area: frame.width * frame.height) }
 }
 
 @MainActor
@@ -75,20 +84,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let defaults = UserDefaults.standard
 
     private var external: NSScreen? {
-        NSScreen.screens.filter { !$0.isBuiltin }.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
+        ScreenChooser.external(in: NSScreen.screens.map(\.info)).flatMap(screen(for:))
+    }
+
+    private func screen(for info: ScreenInfo) -> NSScreen? {
+        NSScreen.screens.first { $0.info.id == info.id }
     }
 
     private var targetScreen: NSScreen {
         let pref = defaults.string(forKey: Pref.screen) ?? Pref.autoScreen
-        if pref != Pref.autoScreen, let s = NSScreen.screens.first(where: { String($0.displayID) == pref }) { return s }
-        return external ?? NSScreen.main ?? NSScreen.screens[0]
+        let chosen = ScreenChooser.target(preference: pref, screens: NSScreen.screens.map(\.info), main: NSScreen.main?.info)
+        return chosen.flatMap(screen(for:)) ?? NSScreen.main ?? NSScreen.screens[0]
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
         defaults.register(defaults: [Pref.fps: 30.0, Pref.autoOpen: true, Pref.screen: Pref.autoScreen,
-                                      Pref.style: DisplayStyle.bezel.rawValue])
+                                      Pref.style: DisplayStyle.bezel.rawValue,
+                                      Pref.layout: LayoutMode.fit.storage,
+                                      Pref.interactive: true])
         wall.maxFPS = defaults.double(forKey: Pref.fps)
         wall.style = DisplayStyle(rawValue: defaults.string(forKey: Pref.style) ?? "") ?? .bezel
+        wall.layoutMode = LayoutMode(storage: defaults.string(forKey: Pref.layout) ?? "")
+        wall.interactive = defaults.bool(forKey: Pref.interactive)
         wall.onCountChange = { [weak self] n in self?.updateStatusTitle(n) }
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 900),
@@ -97,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window.title = "SimWall"
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.fullScreenPrimary, .managed]
-        window.contentView = wall.view
+        window.contentView = wall.scrollView
         window.delegate = self
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -111,14 +128,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
-        let launchedByAgent = CommandLine.arguments.contains("--agent")
-        if !launchedByAgent {
-            show(automatic: false)
-        } else if hadExternal && defaults.bool(forKey: Pref.autoOpen) {
-            show(automatic: true)
-        } else {
-            startCountPolling()
-        }
+        let action = DisplayPolicy.onLaunch(byAgent: CommandLine.arguments.contains(LoginAgent.agentArgument),
+                                            hasExternal: hadExternal, autoOpen: defaults.bool(forKey: Pref.autoOpen))
+        if action == .none { startCountPolling() } else { perform(action) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -131,10 +143,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func screensChanged() {
         let hasExternal = external != nil
         defer { hadExternal = hasExternal }
-        if hasExternal && !hadExternal && defaults.bool(forKey: Pref.autoOpen) {
-            show(automatic: !window.isVisible || shownAutomatically)
-        } else if !hasExternal && hadExternal && window.isVisible {
-            if shownAutomatically { hide() } else { place(on: targetScreen) }
+        perform(DisplayPolicy.onScreensChanged(hadExternal: hadExternal, hasExternal: hasExternal,
+                                               autoOpen: defaults.bool(forKey: Pref.autoOpen),
+                                               windowVisible: window.isVisible, shownAutomatically: shownAutomatically))
+    }
+
+    private func perform(_ action: WindowAction) {
+        switch action {
+        case .none: break
+        case .show(let automatic): show(automatic: automatic)
+        case .hide: hide()
+        case .moveToTarget: place(on: targetScreen)
         }
     }
 
@@ -202,6 +221,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let styleItem = NSMenuItem(title: L("Display Style"), action: nil, keyEquivalent: "")
         styleItem.submenu = styleMenu
         menu.addItem(styleItem)
+
+        let layoutMenu = NSMenu()
+        var layoutChoices: [(LayoutMode, String)] = [(.fit, L("Fit to Window"))]
+        layoutChoices += LayoutMode.columnChoices.map { (.columns($0), String(format: L("%d Columns"), $0)) }
+        layoutChoices += [(.size(.small), L("Small")), (.size(.medium), L("Medium")), (.size(.large), L("Large"))]
+        for (index, (mode, title)) in layoutChoices.enumerated() {
+            if index == 1 || index == 1 + LayoutMode.columnChoices.count { layoutMenu.addItem(.separator()) }
+            let i = item(title, #selector(pickLayout(_:)), key: "")
+            i.representedObject = mode.storage
+            i.state = wall.layoutMode == mode ? .on : .off
+            layoutMenu.addItem(i)
+        }
+        let layoutItem = NSMenuItem(title: L("Layout"), action: nil, keyEquivalent: "")
+        layoutItem.submenu = layoutMenu
+        menu.addItem(layoutItem)
+
+        let interact = item(L("Allow Interaction"), #selector(toggleInteraction), key: "")
+        interact.state = wall.interactive ? .on : .off
+        menu.addItem(interact)
 
         let screenMenu = NSMenu()
         let pref = defaults.string(forKey: Pref.screen) ?? Pref.autoScreen
@@ -290,6 +328,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let raw = sender.representedObject as? String, let style = DisplayStyle(rawValue: raw) else { return }
         wall.style = style
         defaults.set(raw, forKey: Pref.style)
+    }
+
+    @objc private func pickLayout(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String else { return }
+        wall.layoutMode = LayoutMode(storage: raw)
+        defaults.set(raw, forKey: Pref.layout)
+    }
+
+    @objc private func toggleInteraction() {
+        wall.interactive.toggle()
+        defaults.set(wall.interactive, forKey: Pref.interactive)
     }
 
     @objc private func pickLanguage(_ sender: NSMenuItem) {

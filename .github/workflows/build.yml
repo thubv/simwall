@@ -1,4 +1,4 @@
-name: Build
+name: CI
 
 on:
   push:
@@ -14,7 +14,9 @@ jobs:
         run: xcodebuild -version && swiftc --version
       - name: Validate localizations
         run: for f in Resources/*.lproj/Localizable.strings; do plutil -lint "$f"; done
-      - name: Build
+      - name: Unit tests
+        run: swift test
+      - name: Build app
         run: ./build.sh
       - name: Verify bundle
         run: |

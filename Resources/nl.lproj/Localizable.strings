@@ -1,5 +1,4 @@
 "No simulators are running" = "Geen simulators actief";
-"Double-click to open Device Hub" = "Dubbelklik om Device Hub te openen";
 "Show SimWall" = "Toon SimWall";
 "Hide SimWall" = "Verberg SimWall";
 "Full Screen" = "Schermvullend";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "Stop SimWall";
 "Language" = "Taal";
 "System Default" = "Systeemstandaard";
+"Right-click for more options" = "Klik met de rechtermuisknop voor meer opties";
+"Home" = "Beginscherm";
+"Open in Device Hub" = "Open in Device Hub";
+"Layout" = "Indeling";
+"Fit to Window" = "Passend in venster";
+"%d Columns" = "%d kolommen";
+"Small" = "Klein";
+"Medium" = "Middel";
+"Large" = "Groot";
+"Allow Interaction" = "Interactie toestaan";

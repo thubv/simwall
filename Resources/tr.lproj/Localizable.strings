@@ -1,5 +1,4 @@
 "No simulators are running" = "Çalışan simülatör yok";
-"Double-click to open Device Hub" = "Device Hub’ı açmak için çift tıklayın";
 "Show SimWall" = "SimWall’u göster";
 "Hide SimWall" = "SimWall’u gizle";
 "Full Screen" = "Tam ekran";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "SimWall’dan çık";
 "Language" = "Dil";
 "System Default" = "Sistem varsayılanı";
+"Right-click for more options" = "Daha fazla seçenek için sağ tıklayın";
+"Home" = "Ana Ekran";
+"Open in Device Hub" = "Device Hub’da aç";
+"Layout" = "Yerleşim";
+"Fit to Window" = "Pencereye sığdır";
+"%d Columns" = "%d sütun";
+"Small" = "Küçük";
+"Medium" = "Orta";
+"Large" = "Büyük";
+"Allow Interaction" = "Etkileşime izin ver";

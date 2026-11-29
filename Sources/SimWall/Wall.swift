@@ -1,8 +1,7 @@
 import AppKit
 import IOSurface
 
-private let labelHeight: CGFloat = 18
-private let gap: CGFloat = 16
+private let labelHeight = GridLayout.labelHeight
 
 enum DisplayStyle: String, CaseIterable {
     case bezel, screenOnly
@@ -15,8 +14,14 @@ final class TileView: NSView {
     private let label: NSTextField
     private var surfaceSize = CGSize(width: 1206, height: 2622)
     private var renderedBezelSize: CGSize = .zero
+    private var touchEdge: TouchEdge = .none
+    private var touching = false
+    private var scrollAnchor: CGPoint?
+    private var scrollEndWork: DispatchWorkItem?
     var style: DisplayStyle = .bezel { didSet { renderedBezelSize = .zero; needsLayout = true } }
-    var onDoubleClick: (() -> Void)?
+    var interactive = true
+    var hid: HIDClient?
+    var onOpenDeviceHub: (() -> Void)?
 
     private var bezel: Bezel? { style == .bezel ? device.chromeID.flatMap(Bezel.load) : nil }
 
@@ -37,10 +42,12 @@ final class TileView: NSView {
         label.alignment = .center
         label.lineBreakMode = .byTruncatingMiddle
         addSubview(label)
-        toolTip = L("Double-click to open Device Hub")
+        refreshTexts()
     }
 
     required init?(coder: NSCoder) { nil }
+
+    func refreshTexts() { toolTip = L("Right-click for more options") }
 
     var aspect: CGFloat {
         if let b = bezel { return b.image.size.width / b.image.size.height }
@@ -73,10 +80,10 @@ final class TileView: NSView {
         bezelLayer.isHidden = false
         bezelLayer.frame = body
         let k = body.width / bezel.image.size.width
-        let pointsPerPixel = [3.0, 2.0].first { bezel.image.size.width - surfaceSize.width / $0 >= 0 } ?? 3
-        let inset = (bezel.image.size.width - surfaceSize.width / pointsPerPixel) / 2 * k
-        screen.frame = body.insetBy(dx: inset, dy: inset)
-        screen.cornerRadius = max(0, bezel.outerCornerRadius * k - inset)
+        let geometry = BezelGeometry.screen(in: body, bezelSize: bezel.image.size,
+                                            outerCornerRadius: bezel.outerCornerRadius, surfacePixels: surfaceSize)
+        screen.frame = geometry.frame
+        screen.cornerRadius = geometry.cornerRadius
         screen.borderWidth = 0
         if renderedBezelSize != body.size {
             renderedBezelSize = body.size
@@ -86,9 +93,73 @@ final class TileView: NSView {
         }
     }
 
-    override func mouseDown(with event: NSEvent) {
-        if event.clickCount == 2 { onDoubleClick?() }
+    private func screenRatio(_ event: NSEvent) -> CGPoint? {
+        TouchGeometry.ratio(of: convert(event.locationInWindow, from: nil), in: screen.frame)
     }
+
+    private func isOnScreen(_ event: NSEvent) -> Bool {
+        screen.frame.contains(convert(event.locationInWindow, from: nil))
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        guard interactive, let hid, isOnScreen(event), let r = screenRatio(event) else { return }
+        touchEdge = TouchGeometry.edge(for: r)
+        touching = true
+        hid.touch(at: r, phase: .began, edge: touchEdge)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard touching, let hid, let r = screenRatio(event) else { return }
+        hid.touch(at: r, phase: .moved, edge: touchEdge)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard touching, let hid, let r = screenRatio(event) else { return }
+        touching = false
+        hid.touch(at: r, phase: .ended, edge: touchEdge)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        guard interactive, let hid, isOnScreen(event), screen.frame.height > 0 else {
+            super.scrollWheel(with: event)
+            return
+        }
+        let start = scrollAnchor ?? screenRatio(event) ?? CGPoint(x: 0.5, y: 0.5)
+        if scrollAnchor == nil {
+            scrollAnchor = start
+            hid.touch(at: start, phase: .began)
+        }
+        let next = TouchGeometry.scrolled(start, deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY,
+                                          screen: screen.frame.size, precise: event.hasPreciseScrollingDeltas)
+        scrollAnchor = next
+        hid.touch(at: next, phase: .moved)
+        scrollEndWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let anchor = self.scrollAnchor else { return }
+            self.scrollAnchor = nil
+            self.hid?.touch(at: anchor, phase: .ended)
+        }
+        scrollEndWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = NSMenu()
+        let home = NSMenuItem(title: L("Home"), action: #selector(goHome), keyEquivalent: "")
+        home.target = self
+        home.isEnabled = hid != nil
+        menu.addItem(home)
+        menu.addItem(.separator())
+        let hub = NSMenuItem(title: L("Open in Device Hub"), action: #selector(openHub), keyEquivalent: "")
+        hub.target = self
+        menu.addItem(hub)
+        return menu
+    }
+
+    @objc private func goHome() { hid?.swipeHome() }
+    @objc private func openHub() { onOpenDeviceHub?() }
 }
 
 final class GridView: NSView {
@@ -100,17 +171,18 @@ final class GridView: NSView {
             needsLayout = true
         }
     }
+    var mode: LayoutMode = .fit { didSet { needsLayout = true } }
     private let emptyLabel = NSTextField(labelWithString: L("No simulators are running"))
+
+    override var isFlipped: Bool { true }
 
     func refreshTexts() {
         emptyLabel.stringValue = L("No simulators are running")
-        tiles.forEach { $0.toolTip = L("Double-click to open Device Hub") }
+        tiles.forEach { $0.refreshTexts() }
     }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        wantsLayer = true
-        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
         emptyLabel.textColor = .secondaryLabelColor
         emptyLabel.alignment = .center
         addSubview(emptyLabel)
@@ -118,38 +190,49 @@ final class GridView: NSView {
 
     required init?(coder: NSCoder) { nil }
 
+    private var viewport: CGSize { enclosingScrollView?.contentView.bounds.size ?? bounds.size }
+
     override func layout() {
         super.layout()
-        emptyLabel.frame = NSRect(x: 0, y: bounds.midY - 10, width: bounds.width, height: 20)
-        guard let aspect = tiles.first?.aspect else { return }
-        let n = tiles.count
-        let extraH = labelHeight + 4
-        var best = (cols: 1, bodyH: CGFloat(0))
-        for cols in 1...n {
-            let rows = (n + cols - 1) / cols
-            let cellW = (bounds.width - gap * CGFloat(cols + 1)) / CGFloat(cols)
-            let cellH = (bounds.height - gap * CGFloat(rows + 1)) / CGFloat(rows) - extraH
-            let h = min(cellH, cellW / aspect)
-            if h > best.bodyH { best = (cols, h) }
-        }
-        let cols = best.cols
-        let rows = (n + cols - 1) / cols
-        let tileW = floor(best.bodyH * aspect)
-        let tileH = floor(best.bodyH + extraH)
-        let padX = (bounds.width - tileW * CGFloat(cols)) / CGFloat(cols + 1)
-        let padY = (bounds.height - tileH * CGFloat(rows)) / CGFloat(rows + 1)
-        for (i, tile) in tiles.enumerated() {
-            let col = i % cols
-            let row = i / cols
-            let y = bounds.height - CGFloat(row + 1) * (tileH + padY)
-            tile.frame = NSRect(x: padX + CGFloat(col) * (tileW + padX), y: y, width: tileW, height: tileH).integral
-        }
+        let area = viewport
+        emptyLabel.frame = NSRect(x: 0, y: area.height / 2 - 10, width: area.width, height: 20)
+        let result = GridLayout.compute(count: tiles.count, aspect: tiles.first?.aspect ?? 0, viewport: area, mode: mode)
+        resize(to: result.contentSize)
+        zip(tiles, result.frames).forEach { $0.frame = $1 }
     }
+
+    private func resize(to size: CGSize) {
+        if frame.size != size { setFrameSize(size) }
+    }
+}
+
+final class WallScrollView: NSScrollView {
+    let grid = GridView()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        documentView = grid
+        hasVerticalScroller = true
+        autohidesScrollers = true
+        drawsBackground = true
+        backgroundColor = .windowBackgroundColor
+        contentView.postsBoundsChangedNotifications = true
+        contentView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(viewportChanged),
+                                               name: NSView.frameDidChangeNotification, object: contentView)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func viewportChanged() { grid.needsLayout = true }
 }
 
 @MainActor
 final class Wall {
-    let view = GridView()
+    let scrollView = WallScrollView()
+    var view: GridView { scrollView.grid }
+    var layoutMode: LayoutMode = .fit { didSet { view.mode = layoutMode } }
+    var interactive = true { didSet { feeds.values.forEach { $0.tile.interactive = interactive } } }
     var maxFPS: Double = 30
     var style: DisplayStyle = .bezel {
         didSet { feeds.values.forEach { $0.tile.style = style }; view.needsLayout = true }
@@ -180,12 +263,8 @@ final class Wall {
     func bootedCount() -> Int { visibleDevices().count }
 
     private func visibleDevices() -> [(SimDevice, AnyObject)] {
-        let all = CoreSim.bootedDevices()
-        guard let pattern = UserDefaults.standard.string(forKey: "excludePattern"), !pattern.isEmpty,
-              let regex = try? NSRegularExpression(pattern: pattern) else { return all }
-        return all.filter { d in
-            regex.firstMatch(in: d.0.name, range: NSRange(d.0.name.startIndex..., in: d.0.name)) == nil
-        }
+        DeviceFilter.visible(CoreSim.bootedDevices(), name: { $0.0.name },
+                             excluding: UserDefaults.standard.string(forKey: "excludePattern"))
     }
 
     private func discover() {
@@ -195,7 +274,8 @@ final class Wall {
         for (device, handle) in booted where feeds[device.udid] == nil {
             let tile = TileView(device: device)
             tile.style = style
-            tile.onDoubleClick = { NSWorkspace.shared.openApplication(at: deviceHubURL, configuration: .init()) }
+            tile.interactive = interactive
+            tile.onOpenDeviceHub = { NSWorkspace.shared.openApplication(at: deviceHubURL, configuration: .init()) }
             feeds[device.udid] = Feed(tile: tile, handle: handle, wall: self)
         }
         let ordered = booted.compactMap { feeds[$0.0.udid]?.tile }
@@ -219,6 +299,7 @@ private final class Feed {
         self.tile = tile
         self.handle = handle
         self.wall = wall
+        tile.hid = HIDClient(device: handle)
         attach()
     }
 
@@ -236,8 +317,7 @@ private final class Feed {
 
     private func requestRender() {
         guard !scheduled else { return }
-        let interval = 1 / max(1, wall?.maxFPS ?? 30)
-        let wait = max(0, interval - (CACurrentMediaTime() - lastRender))
+        let wait = FrameThrottle.delay(now: CACurrentMediaTime(), lastRender: lastRender, maxFPS: wall?.maxFPS ?? 30)
         scheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
             MainActor.assumeIsolated {

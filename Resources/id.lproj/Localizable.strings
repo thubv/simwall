@@ -1,5 +1,4 @@
 "No simulators are running" = "Tidak ada simulator yang berjalan";
-"Double-click to open Device Hub" = "Klik dua kali untuk membuka Device Hub";
 "Show SimWall" = "Tampilkan SimWall";
 "Hide SimWall" = "Sembunyikan SimWall";
 "Full Screen" = "Layar Penuh";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "Keluar dari SimWall";
 "Language" = "Bahasa";
 "System Default" = "Default Sistem";
+"Right-click for more options" = "Klik kanan untuk pilihan lainnya";
+"Home" = "Layar Utama";
+"Open in Device Hub" = "Buka di Device Hub";
+"Layout" = "Tata Letak";
+"Fit to Window" = "Sesuaikan dengan Jendela";
+"%d Columns" = "%d Kolom";
+"Small" = "Kecil";
+"Medium" = "Sedang";
+"Large" = "Besar";
+"Allow Interaction" = "Izinkan Interaksi";

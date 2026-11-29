@@ -1,5 +1,4 @@
 "No simulators are running" = "Không có simulator nào đang chạy";
-"Double-click to open Device Hub" = "Nhấp đúp để mở Device Hub";
 "Show SimWall" = "Hiện SimWall";
 "Hide SimWall" = "Ẩn SimWall";
 "Full Screen" = "Toàn màn hình";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "Thoát SimWall";
 "Language" = "Ngôn ngữ";
 "System Default" = "Theo hệ thống";
+"Right-click for more options" = "Nhấp chuột phải để xem thêm";
+"Home" = "Màn hình chính";
+"Open in Device Hub" = "Mở trong Device Hub";
+"Layout" = "Bố cục";
+"Fit to Window" = "Vừa cửa sổ";
+"%d Columns" = "%d cột";
+"Small" = "Nhỏ";
+"Medium" = "Vừa";
+"Large" = "Lớn";
+"Allow Interaction" = "Cho phép thao tác";

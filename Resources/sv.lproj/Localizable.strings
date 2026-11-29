@@ -1,5 +1,4 @@
 "No simulators are running" = "Inga simulatorer körs";
-"Double-click to open Device Hub" = "Dubbelklicka för att öppna Device Hub";
 "Show SimWall" = "Visa SimWall";
 "Hide SimWall" = "Göm SimWall";
 "Full Screen" = "Helskärm";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "Avsluta SimWall";
 "Language" = "Språk";
 "System Default" = "Systemstandard";
+"Right-click for more options" = "Högerklicka för fler alternativ";
+"Home" = "Hemskärm";
+"Open in Device Hub" = "Öppna i Device Hub";
+"Layout" = "Layout";
+"Fit to Window" = "Anpassa till fönster";
+"%d Columns" = "%d kolumner";
+"Small" = "Liten";
+"Medium" = "Mellan";
+"Large" = "Stor";
+"Allow Interaction" = "Tillåt interaktion";

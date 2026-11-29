@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/thubv/simwall/actions/workflows/build.yml"><img src="https://github.com/thubv/simwall/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/thubv/simwall/actions/workflows/build.yml"><img src="https://github.com/thubv/simwall/actions/workflows/build.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple" alt="macOS 15+">
   <img src="https://img.shields.io/badge/made%20with-Swift-F05138?logo=swift&logoColor=white" alt="Swift">
   <img src="https://img.shields.io/badge/languages-22-blue" alt="22 languages">
@@ -31,9 +31,11 @@ Running UI tests or a pool of simulators in parallel means a pile of overlapping
 |---|---|
 | **Live and lightweight** | Reads each simulator's framebuffer directly and redraws only when the screen changes. No screenshot polling. |
 | **Zero setup** | Simulators appear and disappear automatically as they boot and shut down. The grid re-flows to make every device as large as possible. |
+| **Hands-on** | Click, drag, and scroll right on a tile to use the simulator. Swipe up from the bottom edge, or right-click → Home, to go home. |
+| **Flexible layouts** | Fit everything to the window, a fixed number of columns (2–8), or fixed tile sizes (small, medium, large) with scrolling. |
 | **Real device bezels** | Uses Xcode's own device artwork, or switch to a clean screen-only grid. |
 | **External-display aware** | Lives in the menu bar. Opens itself on an external display when you plug one in, hides when you unplug. On the built-in display it only shows when you ask. |
-| **Menu bar controls** | Show/hide, full screen, display style, target display, frame rate (1–60 fps), language, auto-open, launch at login. |
+| **Menu bar controls** | Show/hide, full screen, display style, layout, interaction on/off, target display, frame rate (1–60 fps), language, auto-open, launch at login. |
 | **22 languages** | English, Tiếng Việt, 日本語, 简体中文, 繁體中文, 한국어, Français, Deutsch, Español, Italiano, Português (BR/PT), Русский, Українська, Polski, Nederlands, Svenska, Türkçe, العربية, हिन्दी, Bahasa Indonesia, ไทย. Switch any time from the menu. |
 
 ## Install
@@ -51,6 +53,7 @@ This builds the app, copies it to `~/Applications/SimWall.app`, and starts it in
 | Command | What it does |
 |---|---|
 | `./build.sh` | Build only, to `build/SimWall.app` |
+| `swift test` | Run the test suite |
 | `./build.sh --install` | Build, install to `~/Applications`, start at login |
 | `./build.sh --uninstall` | Stop SimWall and remove the app and login item |
 
@@ -58,23 +61,29 @@ To update: `git pull && ./build.sh --install`.
 
 ## Usage
 
-- **Open the wall:** click the menu bar icon, then **Show SimWall**. Opening the app from Finder or Spotlight does the same.
-- **Interact with a device:** double-click its tile to open Device Hub. The wall itself is view-only.
-- **Hide some simulators** (for example a CI pool) by name with a regular expression:
+| Action | How |
+|---|---|
+| Open the wall | Menu bar icon → **Show SimWall**, or open the app from Finder/Spotlight |
+| Tap, drag, scroll | Directly on a tile |
+| Go home | Swipe up from the bottom edge of a tile, or right-click → **Home** |
+| Open in Device Hub | Right-click a tile → **Open in Device Hub** |
+| Change layout | Menu bar → **Layout** → Fit to Window / 2–8 Columns / Small / Medium / Large |
+| View only | Menu bar → uncheck **Allow Interaction** |
+| Hide some simulators | `defaults write local.simwall excludePattern '^ci-pool-'` (regular expression on the device name) |
 
-  ```sh
-  defaults write local.simwall excludePattern '^ci-pool-'
-  ```
+Keyboard input is not supported yet. Use the simulator's own window or `xcrun simctl` for typing.
 
 ## How it works
 
 ```
 CoreSimulator ──> booted devices ──> display port ──> IOSurface ──> CALayer tile
-                                          │
-                              damage callback (only when pixels change)
+                                          │                              │
+                              damage callback (redraw only        mouse / trackpad
+                              when pixels change)                        │
+                                                    SimulatorKit HID <───┘ (touches)
 ```
 
-SimWall talks to the private `CoreSimulator` framework, the same interface used by tools such as [idb](https://github.com/facebook/idb). Each tile shows the simulator's framebuffer `IOSurface` directly, so frames are composited by the GPU with no copying or encoding.
+SimWall talks to the private `CoreSimulator` framework, the same interface used by tools such as [idb](https://github.com/facebook/idb). Each tile shows the simulator's framebuffer `IOSurface` directly, so frames are composited by the GPU with no copying or encoding. Clicks and drags are sent back as touch events through SimulatorKit's HID client.
 
 > [!NOTE]
 > Private APIs can change between Xcode releases. If tiles stay blank after an Xcode update, please [open an issue](https://github.com/thubv/simwall/issues/new/choose).
@@ -82,10 +91,13 @@ SimWall talks to the private `CoreSimulator` framework, the same interface used 
 ## Project layout
 
 ```
-Sources/
-  App.swift        menu bar, window placement, display handling, settings
-  Wall.swift       grid layout, tiles, frame scheduling
-  CoreSim.swift    CoreSimulator bridge and device bezels
+Sources/SimWall/
+  App.swift        menu bar, window, settings
+  Wall.swift       tiles, input, frame scheduling
+  CoreSim.swift    CoreSimulator display + SimulatorKit touch bridge, bezels
+  Geometry.swift   layout, bezel, touch and throttle math (pure, unit-tested)
+  Policy.swift     which display to use and when to show/hide (pure, unit-tested)
+Tests/SimWallTests/  74 tests: layout, input mapping, display policy, localization, bezels, CoreSimulator
 Resources/         Localizable.strings for each language
 Assets/            app icon (SVG source, PNG, ICNS)
 build.sh           build, install, uninstall

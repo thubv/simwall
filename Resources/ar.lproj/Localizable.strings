@@ -1,5 +1,4 @@
 "No simulators are running" = "لا توجد أجهزة محاكاة قيد التشغيل";
-"Double-click to open Device Hub" = "انقر مرتين لفتح Device Hub";
 "Show SimWall" = "إظهار SimWall";
 "Hide SimWall" = "إخفاء SimWall";
 "Full Screen" = "ملء الشاشة";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "إنهاء SimWall";
 "Language" = "اللغة";
 "System Default" = "لغة النظام";
+"Right-click for more options" = "انقر بزر الماوس الأيمن لمزيد من الخيارات";
+"Home" = "الشاشة الرئيسية";
+"Open in Device Hub" = "فتح في Device Hub";
+"Layout" = "التخطيط";
+"Fit to Window" = "ملاءمة النافذة";
+"%d Columns" = "%d أعمدة";
+"Small" = "صغير";
+"Medium" = "متوسط";
+"Large" = "كبير";
+"Allow Interaction" = "السماح بالتفاعل";

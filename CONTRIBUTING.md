@@ -10,14 +10,21 @@ open build/SimWall.app     # run it
 ./build.sh --install       # or install it and run at login
 ```
 
-There is no Xcode project. `build.sh` calls `swiftc` directly, so any editor works.
+SimWall is a Swift package, so you can also open `Package.swift` in Xcode. Run the tests with:
+
+```sh
+swift test
+```
+
+Logic that does not need AppKit lives in `Geometry.swift` and `Policy.swift` and is covered by unit tests. Please keep new logic there, with tests, and keep views thin.
 
 ## Before opening a pull request
 
-1. `./build.sh` builds without errors.
-2. You tried the change with at least one booted simulator.
-3. User-facing text goes through `L("English text")` and has an entry in every `Resources/*.lproj/Localizable.strings`.
-4. Keep the code self-explanatory: clear names and small functions instead of comments.
+1. `swift test` passes and `./build.sh` builds without errors.
+2. New logic has tests.
+3. You tried the change with at least one booted simulator.
+4. User-facing text goes through `L("English text")` and has an entry in every `Resources/*.lproj/Localizable.strings`.
+5. Keep the code self-explanatory: clear names and small functions instead of comments.
 
 ## Adding a language
 

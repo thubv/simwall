@@ -1,5 +1,4 @@
 "No simulators are running" = "Немає запущених симуляторів";
-"Double-click to open Device Hub" = "Двічі клацніть, щоб відкрити Device Hub";
 "Show SimWall" = "Показати SimWall";
 "Hide SimWall" = "Сховати SimWall";
 "Full Screen" = "Повноекранний режим";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "Закрити SimWall";
 "Language" = "Мова";
 "System Default" = "Як у системі";
+"Right-click for more options" = "Клацніть правою кнопкою для інших дій";
+"Home" = "Додому";
+"Open in Device Hub" = "Відкрити в Device Hub";
+"Layout" = "Макет";
+"Fit to Window" = "За розміром вікна";
+"%d Columns" = "Стовпців: %d";
+"Small" = "Малий";
+"Medium" = "Середній";
+"Large" = "Великий";
+"Allow Interaction" = "Дозволити керування";

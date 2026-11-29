@@ -1,5 +1,4 @@
 "No simulators are running" = "실행 중인 시뮬레이터가 없습니다";
-"Double-click to open Device Hub" = "더블 클릭하여 Device Hub 열기";
 "Show SimWall" = "SimWall 보기";
 "Hide SimWall" = "SimWall 숨기기";
 "Full Screen" = "전체 화면";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "SimWall 종료";
 "Language" = "언어";
 "System Default" = "시스템 기본값";
+"Right-click for more options" = "더 많은 옵션을 보려면 오른쪽 클릭";
+"Home" = "홈";
+"Open in Device Hub" = "Device Hub에서 열기";
+"Layout" = "레이아웃";
+"Fit to Window" = "윈도우에 맞추기";
+"%d Columns" = "%d열";
+"Small" = "작게";
+"Medium" = "중간";
+"Large" = "크게";
+"Allow Interaction" = "조작 허용";

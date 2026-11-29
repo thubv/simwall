@@ -1,5 +1,4 @@
 "No simulators are running" = "ไม่มีซิมูเลเตอร์ที่กำลังทำงาน";
-"Double-click to open Device Hub" = "คลิกสองครั้งเพื่อเปิด Device Hub";
 "Show SimWall" = "แสดง SimWall";
 "Hide SimWall" = "ซ่อน SimWall";
 "Full Screen" = "เต็มหน้าจอ";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "ออกจาก SimWall";
 "Language" = "ภาษา";
 "System Default" = "ค่าเริ่มต้นของระบบ";
+"Right-click for more options" = "คลิกขวาเพื่อดูตัวเลือกเพิ่มเติม";
+"Home" = "หน้าโฮม";
+"Open in Device Hub" = "เปิดใน Device Hub";
+"Layout" = "เค้าโครง";
+"Fit to Window" = "พอดีกับหน้าต่าง";
+"%d Columns" = "%d คอลัมน์";
+"Small" = "เล็ก";
+"Medium" = "กลาง";
+"Large" = "ใหญ่";
+"Allow Interaction" = "อนุญาตให้ควบคุม";

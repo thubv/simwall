@@ -1,5 +1,4 @@
 "No simulators are running" = "Keine Simulatoren aktiv";
-"Double-click to open Device Hub" = "Doppelklicken, um Device Hub zu öffnen";
 "Show SimWall" = "SimWall einblenden";
 "Hide SimWall" = "SimWall ausblenden";
 "Full Screen" = "Vollbild";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "SimWall beenden";
 "Language" = "Sprache";
 "System Default" = "Systemstandard";
+"Right-click for more options" = "Rechtsklick für weitere Optionen";
+"Home" = "Home-Bildschirm";
+"Open in Device Hub" = "In Device Hub öffnen";
+"Layout" = "Layout";
+"Fit to Window" = "An Fenster anpassen";
+"%d Columns" = "%d Spalten";
+"Small" = "Klein";
+"Medium" = "Mittel";
+"Large" = "Groß";
+"Allow Interaction" = "Interaktion erlauben";

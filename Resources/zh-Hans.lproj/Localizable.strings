@@ -1,5 +1,4 @@
 "No simulators are running" = "没有正在运行的模拟器";
-"Double-click to open Device Hub" = "双击打开 Device Hub";
 "Show SimWall" = "显示 SimWall";
 "Hide SimWall" = "隐藏 SimWall";
 "Full Screen" = "全屏";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "退出 SimWall";
 "Language" = "语言";
 "System Default" = "跟随系统";
+"Right-click for more options" = "右键点按以查看更多选项";
+"Home" = "主屏幕";
+"Open in Device Hub" = "在 Device Hub 中打开";
+"Layout" = "布局";
+"Fit to Window" = "适合窗口";
+"%d Columns" = "%d 列";
+"Small" = "小";
+"Medium" = "中";
+"Large" = "大";
+"Allow Interaction" = "允许操作";

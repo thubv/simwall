@@ -1,5 +1,4 @@
 "No simulators are running" = "実行中のシミュレータはありません";
-"Double-click to open Device Hub" = "ダブルクリックで Device Hub を開く";
 "Show SimWall" = "SimWall を表示";
 "Hide SimWall" = "SimWall を隠す";
 "Full Screen" = "フルスクリーン";
@@ -16,3 +15,13 @@
 "Quit SimWall" = "SimWall を終了";
 "Language" = "言語";
 "System Default" = "システムのデフォルト";
+"Right-click for more options" = "右クリックでその他のオプション";
+"Home" = "ホーム";
+"Open in Device Hub" = "Device Hub で開く";
+"Layout" = "レイアウト";
+"Fit to Window" = "ウインドウに合わせる";
+"%d Columns" = "%d 列";
+"Small" = "小";
+"Medium" = "中";
+"Large" = "大";
+"Allow Interaction" = "操作を許可";

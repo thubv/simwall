@@ -12,12 +12,16 @@ struct Bezel {
     let image: NSImage
     let outerCornerRadius: CGFloat
 
+    static let defaultChromeRoot = URL(fileURLWithPath: "/Library/Developer/DeviceKit/Chrome")
     private static var cache: [String: Bezel] = [:]
+    private static let cacheLock = NSLock()
 
-    static func load(chromeID: String) -> Bezel? {
-        if let hit = cache[chromeID] { return hit }
+    static func load(chromeID: String) -> Bezel? { load(chromeID: chromeID, root: defaultChromeRoot) }
+
+    static func load(chromeID: String, root: URL) -> Bezel? {
         let name = chromeID.split(separator: ".").last.map(String.init) ?? chromeID
-        let res = URL(fileURLWithPath: "/Library/Developer/DeviceKit/Chrome/\(name).devicechrome/Contents/Resources")
+        let res = root.appendingPathComponent("\(name).devicechrome/Contents/Resources")
+        if let hit = cacheLock.withLock({ cache[res.path] }) { return hit }
         guard let data = try? Data(contentsOf: res.appendingPathComponent("chrome.json")),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let images = json["images"] as? [String: Any],
@@ -26,7 +30,7 @@ struct Bezel {
         let border = (json["paths"] as? [String: Any])?["simpleOutsideBorder"] as? [String: Any]
         let radius = (border?["cornerRadiusX"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? 60
         let bezel = Bezel(image: image, outerCornerRadius: radius)
-        cache[chromeID] = bezel
+        cacheLock.withLock { cache[res.path] = bezel }
         return bezel
     }
 }
@@ -51,7 +55,7 @@ enum CoreSim {
               let cls = NSClassFromString("SimServiceContext") else { return nil }
         let ctxSel = sel("sharedServiceContextForDeveloperDir:error:")
         guard (cls as AnyObject).responds(to: ctxSel),
-              let ctx = call(cls, "sharedServiceContextForDeveloperDir:error:", developerDir(), nil) else { return nil }
+              let ctx = call(cls, "sharedServiceContextForDeveloperDir:error:", developerDir, nil) else { return nil }
         return call(ctx, "defaultDeviceSetWithError:", nil)
     }()
 
@@ -68,7 +72,9 @@ enum CoreSim {
         .sorted { $0.0.name.localizedStandardCompare($1.0.name) == .orderedAscending }
     }
 
-    private static func developerDir() -> String {
+    static let developerDir: String = resolveDeveloperDir()
+
+    private static func resolveDeveloperDir() -> String {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
         p.arguments = ["-p"]
@@ -117,5 +123,77 @@ final class DisplayStream {
     deinit {
         _ = call(display, "unregisterDamageRectanglesCallbackWithUUID:", damageID)
         _ = call(display, "unregisterIOSurfacesChangeCallbackWithUUID:", surfacesID)
+    }
+}
+
+enum TouchPhase {
+    case began, moved, ended
+}
+
+// Private SimulatorKit HID API (same messages idb sends); layout verified against Xcode 27.
+final class HIDClient {
+    private typealias MouseMessage = @convention(c) (UnsafeMutablePointer<CGPoint>, UnsafeMutablePointer<CGPoint>?, UInt32, UInt, UInt32) -> UnsafeMutableRawPointer?
+    private typealias InitIMP = @convention(c) (AnyObject, Selector, AnyObject, UnsafeMutablePointer<NSError?>?) -> AnyObject?
+    private typealias SendIMP = @convention(c) (AnyObject, Selector, UnsafeMutableRawPointer, Bool, DispatchQueue?, (@convention(block) (NSError?) -> Void)?) -> Void
+
+    private static let touchTarget: UInt32 = 0x32
+    private static let ratioOffsets = [60, 220]
+
+    private static let api: (cls: AnyClass, mouse: MouseMessage)? = {
+        let path = URL(fileURLWithPath: CoreSim.developerDir)
+            .deletingLastPathComponent()
+            .appendingPathComponent("SharedFrameworks/SimulatorKit.framework/SimulatorKit").path
+        guard let handle = dlopen(path, RTLD_NOW),
+              let sym = dlsym(handle, "IndigoHIDMessageForMouseNSEvent"),
+              let cls = NSClassFromString("SimulatorKit.SimDeviceLegacyHIDClient") else { return nil }
+        return (cls, unsafeBitCast(sym, to: MouseMessage.self))
+    }()
+
+    private let client: AnyObject
+    private let sendIMP: SendIMP
+    private let sendSel = NSSelectorFromString("sendWithMessage:freeWhenDone:completionQueue:completion:")
+    private let queue = DispatchQueue(label: "simwall.hid")
+
+    init?(device: AnyObject) {
+        guard let api = Self.api,
+              let alloc = call(api.cls, "alloc"),
+              let initImp = class_getMethodImplementation(api.cls, NSSelectorFromString("initWithDevice:error:")),
+              let sendImp = class_getMethodImplementation(api.cls, sendSel) else { return nil }
+        let initFn = unsafeBitCast(initImp, to: InitIMP.self)
+        guard let client = initFn(alloc, NSSelectorFromString("initWithDevice:error:"), device, nil) else { return nil }
+        self.client = client
+        sendIMP = unsafeBitCast(sendImp, to: SendIMP.self)
+    }
+
+    func touch(at ratio: CGPoint, phase: TouchPhase, edge: TouchEdge = .none) {
+        guard let api = Self.api else { return }
+        var point = ratio
+        let type: NSEvent.EventType = phase == .ended ? .leftMouseUp : .leftMouseDown
+        guard let message = api.mouse(&point, nil, Self.touchTarget, UInt(type.rawValue), edge.rawValue) else { return }
+        Self.writeTouchRatio(ratio, into: message)
+        sendIMP(client, sendSel, message, true, queue, nil)
+    }
+
+    static func writeTouchRatio(_ ratio: CGPoint, into message: UnsafeMutableRawPointer) {
+        for offset in ratioOffsets {
+            message.storeBytes(of: Double(ratio.x), toByteOffset: offset, as: Double.self)
+            message.storeBytes(of: Double(ratio.y), toByteOffset: offset + 8, as: Double.self)
+        }
+    }
+
+    static var messageSizeNeeded: Int { (ratioOffsets.max() ?? 0) + 16 }
+
+    func swipeHome() {
+        let steps = 10
+        touch(at: CGPoint(x: 0.5, y: 0.995), phase: .began, edge: .bottom)
+        for i in 1...steps {
+            let y = 0.995 - 0.45 * Double(i) / Double(steps)
+            queue.asyncAfter(deadline: .now() + .milliseconds(12 * i)) { [self] in
+                touch(at: CGPoint(x: 0.5, y: y), phase: .moved, edge: .bottom)
+            }
+        }
+        queue.asyncAfter(deadline: .now() + .milliseconds(12 * (steps + 1))) { [self] in
+            touch(at: CGPoint(x: 0.5, y: 0.545), phase: .ended, edge: .bottom)
+        }
     }
 }
